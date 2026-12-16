@@ -15,6 +15,13 @@ Settings without downloading the app again.
 
 **New to Nocturne?** Follow the step-by-step **[download and Windows installation guide](TUTORIAL.md)**.
 
+### Linux desktop app
+
+On Linux, install Node.js 22 or newer, extract the project, and run
+`linux/Install Nocturne.sh`. It builds the web client, installs dependencies, and adds a
+Nocturne launcher to your applications menu. Plex Media Server and the Nocturne user service
+must be running; the desktop app starts the service automatically.
+
 ---
 
 ## What works in this first version

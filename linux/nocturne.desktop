@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nocturne
+Comment=Open the Nocturne Plex streaming interface
+Exec=@NOCTURNE_ROOT@/linux/Start Nocturne.sh
+Icon=@NOCTURNE_ROOT@/public/nocturne-mark.svg
+Terminal=false
+Categories=AudioVideo;Video;

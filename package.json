@@ -14,7 +14,8 @@
     "build": "vite build",
     "start": "npm run build && node server/control.js",
     "package:update": "node tools/make-update.js",
-    "mock:plex": "node tools/mock-plex/server.js"
+    "mock:plex": "node tools/mock-plex/server.js",
+    "app": "electron electron-main.cjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",
@@ -29,6 +30,10 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
     "concurrently": "^10.0.6",
+    "electron": "^39.8.10",
     "vite": "^8.3.5"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
   }
 }
