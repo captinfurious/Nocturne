@@ -6,12 +6,12 @@ distinct interface: a cinematic hero, a black-and-red top-navigation layout, hor
 rows, a ranked Top 10, My List, real resume progress, search, library browsing, title and season
 details, and an in-app player that streams straight from Plex.
 
-**Current version:** 1.4.0 — desktop and responsive web with the streaming redesign, My List,
-in-app playback with audio/subtitle tracks, Skip Intro, next-episode autoplay, continuous Home
-catalogs, optional LAN viewing from other devices on your own Wi-Fi, and a per-user,
-self-contained Windows app installer with a standalone launcher, optional login startup, a
-private Node runtime when one is needed, and in-place updates that install a new version from
-Settings without downloading the app again.
+**Current version:** 1.5.0 — desktop and responsive web with the Netflix-style redesign and
+brand assets, a 19-language interface, My List, in-app playback with audio/subtitle tracks,
+Skip Intro, next-episode autoplay, continuous Home catalogs, optional LAN viewing from other
+devices on your own Wi-Fi, and a per-user, self-contained Windows app installer with a
+standalone launcher, optional login startup, a private Node runtime when one is needed, and
+in-place updates that install a new version from Settings without downloading the app again.
 
 **New to Nocturne?** Follow the step-by-step **[download and Windows installation guide](TUTORIAL.md)**.
 
