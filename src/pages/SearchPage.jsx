@@ -1,49 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Film, Search, SearchX, Tv, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useNocturne } from '../app-context.js'
 import { api } from '../api.js'
 import { MediaCard } from '../components/MediaCard.jsx'
 import { GridSkeleton } from '../components/Skeleton.jsx'
-import { ErrorState, StatePanel } from '../components/StateMessage.jsx'
+import { ErrorState } from '../components/StateMessage.jsx'
 import { usePageTitle } from '../hooks/usePageTitle.js'
 import { useRemote } from '../hooks/useRemote.js'
-
-function ResultGroup({ title, items, icon: Icon }) {
-  if (!items?.length) return null
-  return (
-    <section className="search-group">
-      <div className="search-group__header">
-        <span className="search-group__icon"><Icon size={16} /></span>
-        <h2>{title}</h2>
-        <span className="search-group__count">{items.length}</span>
-      </div>
-      <div className="poster-grid">
-        {items.map((item, index) => (
-          <MediaCard key={item.ratingKey} item={item} variant="grid" index={index} />
-        ))}
-      </div>
-    </section>
-  )
-}
+import { useI18n } from '../i18n/index.jsx'
 
 export function SearchPage() {
-  const { libraries } = useNocturne()
+  const { t } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
   const q = (searchParams.get('q') || '').trim()
   const [term, setTerm] = useState(q)
   const inputRef = useRef(null)
-  const moviesLibrary = libraries.find((library) => library.type === 'movie')
-  const showsLibrary = libraries.find((library) => library.type === 'show')
 
-  usePageTitle(q ? `Search: ${q}` : 'Search')
+  usePageTitle(q ? t('search.titleQuery', { query: q }) : t('search.title'))
 
   useEffect(() => {
     setTerm(q)
   }, [q])
 
   useEffect(() => {
-    inputRef.current?.focus()
+    if (window.matchMedia('(max-width: 950px)').matches) inputRef.current?.focus()
   }, [])
 
   useEffect(() => {
@@ -65,6 +45,7 @@ export function SearchPage() {
   const resultsMatch = data?.query?.toLowerCase() === q.toLowerCase()
   const showLoading = q.length >= 2 && !error && (loading || !resultsMatch)
   const hasResults = Boolean(data && resultsMatch && data.total > 0)
+  const results = hasResults ? [...(data.movies || []), ...(data.shows || [])] : []
 
   const submit = (event) => {
     event.preventDefault()
@@ -80,95 +61,78 @@ export function SearchPage() {
 
   return (
     <div className="page page--search">
+      <h1 className="sr-only">{t('search.title')}</h1>
       <header className="search-header">
-        <p className="eyebrow">
-          <Search size={14} />
-          Search your cinema
-        </p>
-        <h1>What are we watching?</h1>
         <form className="search-form" onSubmit={submit} role="search">
-          <Search size={23} className="search-form__icon" aria-hidden="true" />
+          <Search size={23} className="search-form__icon" strokeWidth={2} aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
             className="search-form__input"
-            placeholder="Search films, series, genres…"
+            placeholder={t('search.placeholder')}
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            aria-label="Search your Plex library"
+            aria-label={t('search.aria')}
             autoComplete="off"
             spellCheck="false"
           />
           {term ? (
-            <button type="button" className="search-form__clear" onClick={clear} aria-label="Clear search">
-              <X size={19} />
+            <button
+              type="button"
+              className="search-form__clear"
+              onClick={clear}
+              aria-label={t('search.clear')}
+            >
+              <X size={19} strokeWidth={2} aria-hidden="true" />
             </button>
-          ) : (
-            <kbd className="search-form__hint">/</kbd>
-          )}
+          ) : null}
         </form>
         <p className="search-header__status" aria-live="polite">
           {q.length >= 2
             ? error
-              ? 'Search could not finish. Try again below.'
+              ? t('search.statusError')
               : showLoading
-                ? 'Searching your Plex library…'
+                ? t('search.statusSearching')
                 : data?.total
-                  ? `${data.total} ${data.total === 1 ? 'result' : 'results'} for “${data.query}”`
-                  : `No results for “${q}”`
-            : 'Titles and episodes from every film and TV library in Plex.'}
+                  ? t(data.total === 1 ? 'search.statusResultsOne' : 'search.statusResults', { count: data.total, query: data.query })
+                  : t('search.statusNoResults', { query: q })
+            : t('search.statusDefault')}
         </p>
       </header>
 
       {q.length < 2 ? (
-        <StatePanel
-          icon={Search}
-          eyebrow="Start typing"
-          title="Search every corner of your library"
-          message="Search by film or series title, episode name, cast, or genre. Results come live from Plex."
-        >
-          <div className="search-suggestions">
-            {moviesLibrary ? (
-              <Link to={`/library/${moviesLibrary.key}`} className="suggestion-card">
-                <Film size={20} />
-                <span>
-                  <strong>{moviesLibrary.title}</strong>
-                  <small>Browse every film</small>
-                </span>
-              </Link>
-            ) : null}
-            {showsLibrary ? (
-              <Link to={`/library/${showsLibrary.key}`} className="suggestion-card">
-                <Tv size={20} />
-                <span>
-                  <strong>{showsLibrary.title}</strong>
-                  <small>Browse every series</small>
-                </span>
-              </Link>
-            ) : null}
-          </div>
-        </StatePanel>
+        <nav className="search-suggestions" aria-label={t('search.title')}>
+          <Link to="/movies" className="suggestion-card search-text-link">{t('nav.movies')}</Link>
+          <Link to="/shows" className="suggestion-card search-text-link">{t('nav.tvShows')}</Link>
+        </nav>
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : showLoading ? (
         <GridSkeleton count={10} />
       ) : hasResults ? (
         <div className="search-results">
-          <ResultGroup title="Films" items={data.movies} icon={Film} />
-          <ResultGroup title="Series & episodes" items={data.shows} icon={Tv} />
+          <div className="poster-grid search-results__grid">
+            {results.map((item, index) => (
+              <MediaCard
+                key={`${item.type}-${item.ratingKey}`}
+                item={item}
+                layout="landscape"
+                variant="grid"
+                index={index}
+              />
+            ))}
+          </div>
         </div>
       ) : (
-        <StatePanel
-          icon={SearchX}
-          eyebrow="Nothing found"
-          title={`No match for “${q}”`}
-          message="Try a shorter title, check the spelling, or browse a library from the top navigation. Nocturne searches only what is already in your Plex library."
-          action={
-            <button type="button" className="button button--secondary" onClick={clear}>
-              Clear search
-            </button>
-          }
-        />
+        <section className="search-no-results" aria-labelledby="search-no-results-title">
+          <h2 id="search-no-results-title">{t('search.noMatch', { query: q })}</h2>
+          <p>{t('search.suggestions')}</p>
+          <ul>
+            <li>{t('search.suggestionKeywords')}</li>
+            <li>{t('search.suggestionTitle')}</li>
+            <li>{t('search.suggestionPerson')}</li>
+          </ul>
+        </section>
       )}
     </div>
   )

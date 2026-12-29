@@ -8,11 +8,12 @@ export function formatRuntime(value) {
   return `${remainder}m`
 }
 
-export function formatRemaining(item) {
+export function formatRemaining(item, t = null) {
   if (!item?.duration || !item?.viewOffset) return null
   const remaining = Math.max(0, item.duration - item.viewOffset)
-  if (remaining < 60_000) return 'Almost finished'
-  return `${formatRuntime(remaining)} left`
+  if (remaining < 60_000) return t ? t('common.almostFinished') : 'Almost finished'
+  const time = formatRuntime(remaining)
+  return t ? t('common.left', { time }) : `${time} left`
 }
 
 export function formatRating(value) {
@@ -62,17 +63,19 @@ export function formatDate(value) {
   }).format(date)
 }
 
-export function formatEpisodeCode(item) {
+export function formatEpisodeCode(item, t = null) {
   if (!item) return null
   if (item.episodeCode) return item.episodeCode
-  if (item.type === 'season' && item.index) return `Season ${item.index}`
+  if (item.type === 'season' && item.index) {
+    return t ? t('card.seasonNumber', { number: item.index }) : `Season ${item.index}`
+  }
   return null
 }
 
-export function itemLabel(item) {
+export function itemLabel(item, t = null) {
   if (!item) return ''
   if (item.type === 'episode') {
-    return [item.episodeCode, item.episodeTitle].filter(Boolean).join(' · ')
+    return [formatEpisodeCode(item, t), item.episodeTitle].filter(Boolean).join(' · ')
   }
   return [formatYear(item.year), item.contentRating].filter(Boolean).join(' · ')
 }

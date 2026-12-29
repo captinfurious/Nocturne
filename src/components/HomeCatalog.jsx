@@ -4,10 +4,12 @@ import { api } from '../api.js'
 import { EmptyState, ErrorState } from './StateMessage.jsx'
 import { GridSkeleton } from './Skeleton.jsx'
 import { MediaCard } from './MediaCard.jsx'
+import { useI18n } from '../i18n/index.jsx'
 
 const PAGE_SIZE = 60
 
 export function HomeCatalog({ type, libraries = [] }) {
+  const { t } = useI18n()
   const matching = libraries.filter((library) => library.type === type)
   const isMovies = type === 'movie'
   const [items, setItems] = useState([])
@@ -105,20 +107,19 @@ export function HomeCatalog({ type, libraries = [] }) {
   if (!matching.length) return null
 
   const retryInitial = () => setReloadToken((value) => value + 1)
-  const noun = isMovies ? 'film' : 'series'
 
   return (
     <section className="home-catalog" aria-labelledby={`home-catalog-${type}`}>
       <header className="home-catalog__header">
         <div>
-          <p className="eyebrow">{isMovies ? 'Films' : 'Series'}</p>
-          <h2 id={`home-catalog-${type}`}>{isMovies ? 'All movies' : 'All shows'}</h2>
+          <p className="eyebrow">{t(isMovies ? 'catalog.films' : 'catalog.series')}</p>
+          <h2 id={`home-catalog-${type}`}>{t(isMovies ? 'catalog.allMovies' : 'catalog.allShows')}</h2>
           <p>
-            Every {noun} in your Plex library, in one place. Keep scrolling — more load as you go.
+            {t(isMovies ? 'catalog.descriptionFilm' : 'catalog.descriptionSeries')}
           </p>
         </div>
         <span className="home-catalog__count">
-          {loading ? 'Loading…' : `${total.toLocaleString()} ${isMovies ? 'films' : 'shows'}`}
+          {loading ? t('catalog.loading') : t(isMovies ? 'catalog.filmsCount' : 'catalog.showsCount', { count: total.toLocaleString() })}
         </span>
       </header>
 
@@ -136,7 +137,7 @@ export function HomeCatalog({ type, libraries = [] }) {
 
           <div className="home-catalog__status">
             <span>
-              Showing {items.length.toLocaleString()} of {total.toLocaleString()}
+              {t('catalog.showing', { shown: items.length.toLocaleString(), total: total.toLocaleString() })}
             </span>
             {nextStart < total ? (
               <button
@@ -146,10 +147,10 @@ export function HomeCatalog({ type, libraries = [] }) {
                 disabled={loadingMore}
               >
                 {loadingMore ? <LoaderCircle size={14} className="spin" /> : null}
-                {loadingMore ? 'Loading more' : 'Load more'}
+                {loadingMore ? t('common.loadingMore') : t('common.loadMore')}
               </button>
             ) : (
-              <span className="home-catalog__complete">Everything is loaded</span>
+              <span className="home-catalog__complete">{t('catalog.allLoaded')}</span>
             )}
           </div>
 
@@ -157,7 +158,7 @@ export function HomeCatalog({ type, libraries = [] }) {
             <div className="home-catalog__more-error" role="alert">
               <p>{moreError.message}</p>
               <button type="button" className="text-button" onClick={loadMore}>
-                Try again
+                {t('common.tryAgain')}
               </button>
             </div>
           ) : null}
@@ -169,9 +170,9 @@ export function HomeCatalog({ type, libraries = [] }) {
       ) : (
         <EmptyState
           icon={Clapperboard}
-          eyebrow="Nothing on this shelf"
-          title={`No ${isMovies ? 'movies' : 'shows'} found`}
-          message="Add media in Plex and run a library scan. Nocturne will show it here on the next refresh."
+          eyebrow={t('catalog.emptyEyebrow')}
+          title={t(isMovies ? 'catalog.noMovies' : 'catalog.noShows')}
+          message={t('catalog.emptyMessage')}
         />
       )}
     </section>

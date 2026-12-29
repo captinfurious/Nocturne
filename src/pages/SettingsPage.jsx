@@ -5,6 +5,7 @@ import {
   Download,
   ExternalLink,
   Laptop,
+  Languages,
   LoaderCircle,
   MonitorPlay,
   Power,
@@ -22,6 +23,7 @@ import {
 import { api } from '../api.js'
 import { useNocturne } from '../app-context.js'
 import { usePageTitle } from '../hooks/usePageTitle.js'
+import { useI18n } from '../i18n/index.jsx'
 
 async function waitForServer(timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs
@@ -41,7 +43,8 @@ async function waitForServer(timeoutMs = 30_000) {
 }
 
 export function SettingsPage() {
-  usePageTitle('Settings')
+  const { t, locale, setLocale, languages } = useI18n()
+  usePageTitle(t('settings.title'))
   const { health, reloadHealth } = useNocturne()
   const [busy, setBusy] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -89,20 +92,20 @@ export function SettingsPage() {
   const testConnection = () => run('test', async () => {
     const result = await api.health()
     if (!result.reachable) {
-      throw new Error(result.connectionError || 'Plex did not answer the connection test.')
+      throw new Error(result.connectionError || t('settings.errorConnectionTest'))
     }
     return result
-  }, 'Plex answered. The connection is healthy.')
+  }, t('settings.noticeTest'))
 
   const rediscover = () => run('rediscover', async () => {
     const result = await api.rediscover()
     return result
-  }, 'Server discovery finished. Nocturne is using the fastest available address.')
+  }, t('settings.noticeRediscover'))
 
   const refreshLibrary = () => run('refresh', async () => {
     await api.home(undefined, { refresh: true })
     return true
-  }, 'Library data refreshed from Plex.')
+  }, t('settings.noticeRefresh'))
 
   const disconnect = () => run('disconnect', async () => {
     await api.disconnect()
@@ -114,18 +117,18 @@ export function SettingsPage() {
     await api.setLan(next)
     return next
   }, health?.network?.lanEnabled
-    ? 'LAN access is off. Other devices can no longer open Nocturne.'
-    : 'LAN access is on. If an address appears below, open it on another device on this Wi-Fi.')
+    ? t('settings.noticeLanOff')
+    : t('settings.noticeLanOn'))
 
   const restartServer = async () => {
     setBusy('restart-server')
-    setNotice('Restarting the local server…')
+    setNotice(t('settings.noticeRestarting'))
     setProblem(null)
     try {
       await api.restartServer()
       const returned = await waitForServer()
       if (!returned) {
-        throw new Error('The server did not come back. Use the Nocturne control page or start Nocturne again.')
+        throw new Error(t('settings.errorNoReturn'))
       }
       window.location.reload()
     } catch (failure) {
@@ -140,7 +143,7 @@ export function SettingsPage() {
     try {
       const result = await api.stopServer()
       setConfirmStopServer(false)
-      setNotice('Stopping the local server…')
+      setNotice(t('settings.noticeStopping'))
       window.setTimeout(() => {
         window.location.href = result.controlUrl
       }, 450)
@@ -155,13 +158,13 @@ export function SettingsPage() {
     setUpdate((current) => (current ? { ...current, source: result.source } : current))
     setUpdateAddress(result.source?.url || '')
     return result
-  }, 'Update address saved. Nocturne can install packages from it from now on.')
+  }, t('settings.noticeUpdateSource'))
 
   const installUpdate = async () => {
     if (!updateFile && !updateAddress.trim()) return
     setBusy('update')
     setProblem(null)
-    setNotice('Installing the update. Nocturne restarts when it is done…')
+    setNotice(t('settings.noticeInstalling'))
 
     try {
       const result = await api.installUpdate(
@@ -169,7 +172,7 @@ export function SettingsPage() {
       )
       setUpdateFile(null)
       if (updateFileRef.current) updateFileRef.current.value = ''
-      setNotice(`Nocturne ${result.toVersion} is installed. Restarting…`)
+      setNotice(t('settings.noticeInstalledRestarting', { version: result.toVersion }))
 
       const returned = await waitForServer(60_000)
       if (returned) {
@@ -178,7 +181,7 @@ export function SettingsPage() {
       }
 
       setNotice(
-        `Nocturne ${result.toVersion} is installed. Close and open Nocturne again to use it.`,
+        t('settings.noticeInstalledManual', { version: result.toVersion }),
       )
       setBusy(null)
     } catch (failure) {
@@ -194,7 +197,7 @@ export function SettingsPage() {
   const control = health?.control
   const controlsAvailable = Boolean(control?.available)
   const online = health?.reachable
-  const serverName = health?.server?.name || 'Plex Media Server'
+  const serverName = health?.server?.name || t('home.serverFallback')
   const accountName = health?.account?.username || health?.account?.title
   const tokenPath = health?.install
     ? '%LOCALAPPDATA%\\Nocturne\\data\\config.json'
@@ -203,11 +206,10 @@ export function SettingsPage() {
   return (
     <div className="page page--settings">
       <header className="page-header page-header--settings">
-        <p className="eyebrow">Settings</p>
-        <h1>Your cinema, behind the curtain.</h1>
+        <p className="eyebrow">{t('settings.eyebrow')}</p>
+        <h1>{t('settings.heading')}</h1>
         <p className="page-header__lede">
-          Nocturne is the interface. Plex stays responsible for your files, playback,
-          and watch history. Manage that connection here.
+          {t('settings.lede')}
         </p>
       </header>
 
@@ -215,10 +217,9 @@ export function SettingsPage() {
         <div className="alert alert--info" role="status">
           <ShieldCheck size={17} />
           <div>
-            <strong>Viewing from another device</strong>
+            <strong>{t('settings.remoteTitle')}</strong>
             <p>
-              You can browse and play from this device. Plex connection and network changes
-              must be made on the PC running Nocturne.
+              {t('settings.remoteBody')}
             </p>
           </div>
         </div>
@@ -228,7 +229,7 @@ export function SettingsPage() {
         <div className="alert alert--success alert--dismissible" role="status">
           <Check size={17} />
           <p>{notice}</p>
-          <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message">
+          <button type="button" onClick={() => setNotice(null)} aria-label={t('settings.dismiss')}>
             <X size={15} />
           </button>
         </div>
@@ -241,44 +242,68 @@ export function SettingsPage() {
             <p>{problem.message}</p>
             {problem.detail ? <small>{problem.detail}</small> : null}
           </div>
-          <button type="button" onClick={() => setProblem(null)} aria-label="Dismiss error">
+          <button type="button" onClick={() => setProblem(null)} aria-label={t('settings.dismissError')}>
             <X size={15} />
           </button>
         </div>
       ) : null}
 
       <div className="settings-grid">
+        <section className="settings-card settings-card--language">
+          <div className="settings-card__heading">
+            <span className="settings-icon"><Languages size={19} /></span>
+            <div>
+              <p className="eyebrow">{t('settings.languageEyebrow')}</p>
+              <h2>{t('settings.languageTitle')}</h2>
+            </div>
+          </div>
+          <p className="settings-card__copy">{t('settings.languageCopy')}</p>
+          <label className="field settings-language">
+            <span>{t('settings.languageLabel')}</span>
+            <select
+              className="select"
+              value={locale}
+              onChange={(event) => setLocale(event.target.value)}
+              aria-label={t('settings.languageLabel')}
+            >
+              {languages.map((language) => (
+                <option key={language.code} value={language.code}>{language.name}</option>
+              ))}
+            </select>
+          </label>
+        </section>
+
         <section className="settings-card settings-card--connection">
           <div className="settings-card__heading">
             <span className="settings-icon"><Server size={19} /></span>
             <div>
-              <p className="eyebrow">Connection</p>
+              <p className="eyebrow">{t('settings.connection')}</p>
               <h2>{serverName}</h2>
             </div>
             <span className={`status-pill ${online ? 'is-online' : 'is-offline'}`}>
               <span className={`status-dot ${online ? 'status-dot--online' : 'status-dot--offline'}`} />
-              {online ? 'Online' : 'Offline'}
+              {online ? t('settings.online') : t('settings.offline')}
             </span>
           </div>
 
           <dl className="settings-details">
             <div>
-              <dt>Account</dt>
-              <dd>{accountName || 'Plex account connected'}</dd>
+              <dt>{t('settings.account')}</dt>
+              <dd>{accountName || t('settings.accountConnected')}</dd>
             </div>
             <div>
-              <dt>Server version</dt>
-              <dd>{health?.server?.version || 'Unknown'}</dd>
+              <dt>{t('settings.serverVersion')}</dt>
+              <dd>{health?.server?.version || t('common.unknown')}</dd>
             </div>
             <div>
-              <dt>Local address</dt>
-              <dd className="mono">{health?.server?.uri || 'Not available'}</dd>
+              <dt>{t('settings.localAddress')}</dt>
+              <dd className="mono">{health?.server?.uri || t('common.notAvailable')}</dd>
             </div>
             <div>
-              <dt>Authentication</dt>
+              <dt>{t('settings.authentication')}</dt>
               <dd className="settings-detail__secure">
                 <ShieldCheck size={14} />
-                Token kept on this PC
+                {t('settings.tokenKept')}
               </dd>
             </div>
           </dl>
@@ -291,17 +316,17 @@ export function SettingsPage() {
               disabled={Boolean(busy)}
             >
               {busy === 'test' ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />}
-              Test connection
+              {t('settings.testConnection')}
             </button>
             <button
               type="button"
               className="button button--secondary button--small"
               onClick={rediscover}
               disabled={Boolean(busy) || !localClient}
-              title={localClient ? undefined : 'Change this on the PC running Nocturne'}
+              title={localClient ? undefined : t('settings.changeOnPc')}
             >
               {busy === 'rediscover' ? <LoaderCircle size={15} className="spin" /> : <RotateCcw size={15} />}
-              Rediscover server
+              {t('settings.rediscover')}
             </button>
             <button
               type="button"
@@ -310,7 +335,7 @@ export function SettingsPage() {
               disabled={Boolean(busy)}
             >
               {busy === 'refresh' ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />}
-              Refresh library
+              {t('settings.refreshLibrary')}
             </button>
           </div>
         </section>
@@ -321,31 +346,29 @@ export function SettingsPage() {
               {network?.lanEnabled ? <Wifi size={19} /> : <WifiOff size={19} />}
             </span>
             <div>
-              <p className="eyebrow">Network</p>
-              <h2>Watch from another screen</h2>
+              <p className="eyebrow">{t('settings.network')}</p>
+              <h2>{t('settings.networkTitle')}</h2>
             </div>
             <button
               type="button"
               className={`settings-switch${network?.lanEnabled ? ' is-on' : ''}`}
               role="switch"
               aria-checked={Boolean(network?.lanEnabled)}
-              aria-label="Allow other devices on this network to open Nocturne"
+              aria-label={t('settings.allowLanAria')}
               onClick={toggleLan}
               disabled={Boolean(busy) || !localClient}
-              title={localClient ? undefined : 'Change this on the PC running Nocturne'}
+              title={localClient ? undefined : t('settings.changeOnPc')}
             >
               <span className="settings-switch__knob" />
             </button>
           </div>
           <p className="settings-card__copy">
-            Turn this on to open Nocturne in a browser on your phone, tablet, or TV
-            on the same Wi-Fi. Your Plex token still stays on this PC; the other
-            device only receives Nocturne’s interface and media streams.
+            {t('settings.networkCopy')}
           </p>
           {network?.lanEnabled ? (
             canShare ? (
               <>
-                <p className="settings-card__label">Open one of these addresses on the other device</p>
+                <p className="settings-card__label">{t('settings.lanAddresses')}</p>
                 <ul className="settings-urls">
                   {lanUrls.map((url) => (
                     <li key={url}>
@@ -356,22 +379,16 @@ export function SettingsPage() {
               </>
             ) : (
               <p className="settings-card__footnote">
-                No usable network address was found. Check that this PC is connected
-                to Wi-Fi or Ethernet. If you set <code>HOST=127.0.0.1</code> in{' '}
-                <code>.env</code>, remove that line and restart Nocturne.
+                {t('settings.lanNoAddress')}
               </p>
             )
           ) : (
             <p className="settings-card__footnote">
-              Off by default. Only devices on your private network can connect, and
-              public internet addresses are always rejected.
+              {t('settings.lanOffNote')}
             </p>
           )}
           <p className="settings-card__footnote">
-            Only use this on a network you trust. Anyone on your Wi-Fi who knows the
-            address can open Nocturne and watch your library while it is on. If another
-            device cannot connect, allow Node.js or Nocturne through Windows Firewall
-            for private networks.
+            {t('settings.lanTrustNote')}
           </p>
         </section>
 
@@ -379,20 +396,17 @@ export function SettingsPage() {
           <div className="settings-card__heading">
             <span className="settings-icon"><MonitorPlay size={19} /></span>
             <div>
-              <p className="eyebrow">Playback</p>
-              <h2>Your own screening room</h2>
+              <p className="eyebrow">{t('settings.playback')}</p>
+              <h2>{t('settings.playbackTitle')}</h2>
             </div>
           </div>
           <p className="settings-card__copy">
-            Play now opens Nocturne’s built-in player. Files the browser can already
-            play are streamed directly from Plex; everything else is transcoded by
-            your Plex server into a compatible stream. Your Plex token never reaches
-            the browser.
+            {t('settings.playbackCopy')}
           </p>
           <ul className="settings-list">
-            <li>Resume points are read from Plex when playback starts.</li>
-            <li>Progress and finished titles are written back to Plex history.</li>
-            <li>Audio and subtitle tracks are selectable in the player, with Skip Intro and next-episode autoplay.</li>
+            <li>{t('settings.playbackList1')}</li>
+            <li>{t('settings.playbackList2')}</li>
+            <li>{t('settings.playbackList3')}</li>
           </ul>
           <a
             className="small-link"
@@ -400,7 +414,7 @@ export function SettingsPage() {
             target="_blank"
             rel="noreferrer"
           >
-            Open Plex Web
+            {t('settings.openPlexWeb')}
             <ExternalLink size={12} />
           </a>
         </section>
@@ -409,20 +423,15 @@ export function SettingsPage() {
           <div className="settings-card__heading">
             <span className="settings-icon"><ShieldCheck size={19} /></span>
             <div>
-              <p className="eyebrow">Privacy</p>
-              <h2>Local by design</h2>
+              <p className="eyebrow">{t('settings.privacy')}</p>
+              <h2>{t('settings.privacyTitle')}</h2>
             </div>
           </div>
           <p className="settings-card__copy">
-            Nocturne serves the interface and a small API from one local process. The
-            API holds your Plex token in <code>{tokenPath}</code> and proxies artwork,
-            metadata, and playback. Your token is never sent to the browser.
+            {t('settings.privacyCopy', { path: tokenPath })}
           </p>
           <p className="settings-card__footnote">
-            The server listens for LAN devices, but rejects every non-private address
-            and every device while network access is off. Do not port-forward Nocturne
-            from your router or expose it to the internet without adding proper
-            authentication.
+            {t('settings.privacyNote')}
           </p>
         </section>
 
@@ -430,60 +439,50 @@ export function SettingsPage() {
           <div className="settings-card__heading">
             <span className="settings-icon"><Laptop size={19} /></span>
             <div>
-              <p className="eyebrow">Desktop app</p>
-              <h2>Install it once</h2>
+              <p className="eyebrow">{t('settings.desktop')}</p>
+              <h2>{t('settings.desktopTitle')}</h2>
             </div>
           </div>
           {health?.install ? (
             <>
               <p className="settings-card__copy">
-                Nocturne is installed as a Windows app for this account. Open it from
-                the Start Menu whenever you want to watch; it starts its own local
-                server and opens a standalone window. Use <strong>Nocturne → Stop
-                Nocturne</strong> in the Start Menu to stop the background server.
+                {t('settings.desktopInstalledCopy')}
               </p>
               <dl className="settings-details">
                 <div>
-                  <dt>Version</dt>
-                  <dd>{health.install.version || 'Unknown'}</dd>
+                  <dt>{t('settings.version')}</dt>
+                  <dd>{health.install.version || t('common.unknown')}</dd>
                 </div>
                 <div>
-                  <dt>Starts with Windows</dt>
-                  <dd>{health.install.runAtLogin ? 'Yes' : 'No'}</dd>
+                  <dt>{t('settings.startsWithWindows')}</dt>
+                  <dd>{health.install.runAtLogin ? t('common.yes') : t('common.no')}</dd>
                 </div>
                 <div>
-                  <dt>Local port</dt>
-                  <dd>{health.install.port || 'Default'}</dd>
+                  <dt>{t('settings.localPort')}</dt>
+                  <dd>{health.install.port || t('settings.defaultPort')}</dd>
                 </div>
                 <div>
-                  <dt>App data</dt>
-                  <dd className="mono">{health.install.dataDir || 'Not available'}</dd>
+                  <dt>{t('settings.appData')}</dt>
+                  <dd className="mono">{health.install.dataDir || t('common.notAvailable')}</dd>
                 </div>
               </dl>
               <p className="settings-card__footnote">
-                Install new versions from the Updates card below. Remove Nocturne
-                with {' '}<strong>Uninstall Nocturne</strong> in the Start Menu. Your Plex
-                token in {health.install.dataDir || 'your app data folder'} is kept until
-                you choose to delete app data during uninstall.
+                {t('settings.desktopInstalledNote', { dir: health.install.dataDir || t('settings.desktop_app_data_fallback') })}
               </p>
             </>
           ) : (
             <>
               <p className="settings-card__copy">
-                The Windows installer creates <code>Nocturne.exe</code>, Start Menu and
-                desktop shortcuts, and an optional login startup entry. It installs for
-                your Windows account only. Plex sign-in data stays in{' '}
-                <code>%LOCALAPPDATA%\Nocturne\data</code> and survives updates.
+                {t('settings.desktopCopy')}
               </p>
               <ol className="settings-steps">
-                <li>Open the Nocturne project folder.</li>
-                <li>Double-click <code>windows\Install Nocturne.cmd</code>.</li>
-                <li>Choose whether Nocturne starts with Windows.</li>
-                <li>Use the Nocturne shortcut from then on.</li>
+                <li>{t('settings.step1')}</li>
+                <li>{t('settings.step2')}</li>
+                <li>{t('settings.step3')}</li>
+                <li>{t('settings.step4')}</li>
               </ol>
               <p className="settings-card__footnote">
-                Remove it later with <strong>Uninstall Nocturne</strong> in the Start
-                Menu. The full walkthrough is in <code>TUTORIAL.md</code>.
+                {t('settings.desktopNote')}
               </p>
             </>
           )}
@@ -492,18 +491,16 @@ export function SettingsPage() {
           <div className="settings-card__heading">
             <span className="settings-icon"><Power size={19} /></span>
             <div>
-              <p className="eyebrow">Local server</p>
-              <h2>Server controls</h2>
+              <p className="eyebrow">{t('settings.localServer')}</p>
+              <h2>{t('settings.serverControls')}</h2>
             </div>
             <span className={`status-pill ${controlsAvailable ? 'is-online' : 'is-offline'}`}>
               <span className={`status-dot ${controlsAvailable ? 'status-dot--online' : 'status-dot--offline'}`} />
-              {controlsAvailable ? 'Running' : 'Not managed'}
+              {controlsAvailable ? t('settings.running') : t('settings.notManaged')}
             </span>
           </div>
           <p className="settings-card__copy">
-            Restart the local server after an update, or stop it completely without
-            digging through the Start Menu. The server control page stays on this PC
-            and can start Nocturne again after it stops.
+            {t('settings.serverCopy')}
           </p>
           {controlsAvailable ? (
             <>
@@ -513,27 +510,27 @@ export function SettingsPage() {
                   className="button button--secondary button--small"
                   onClick={restartServer}
                   disabled={Boolean(busy) || !localClient}
-                  title={localClient ? undefined : 'Restart the server on the PC running Nocturne'}
+                  title={localClient ? undefined : t('settings.restartOnPc')}
                 >
                   {busy === 'restart-server'
                     ? <LoaderCircle size={15} className="spin" />
                     : <RotateCw size={15} />}
-                  Restart server
+                  {t('settings.restartServer')}
                 </button>
                 <button
                   type="button"
                   className="button button--danger-outline button--small"
                   onClick={() => setConfirmStopServer(true)}
                   disabled={Boolean(busy) || !localClient}
-                  title={localClient ? undefined : 'Stop the server on the PC running Nocturne'}
+                  title={localClient ? undefined : t('settings.stopOnPc')}
                 >
                   <Power size={15} />
-                  Stop server
+                  {t('settings.stopServer')}
                 </button>
               </div>
               {confirmStopServer ? (
                 <div className="settings-confirm">
-                  <p>Stop the local Nocturne server? Playback will end, but Plex and your library are not affected.</p>
+                  <p>{t('settings.stopConfirm')}</p>
                   <div>
                     <button
                       type="button"
@@ -544,7 +541,7 @@ export function SettingsPage() {
                       {busy === 'stop-server'
                         ? <LoaderCircle size={15} className="spin" />
                         : <Power size={15} />}
-                      Yes, stop Nocturne
+                      {t('settings.stopYes')}
                     </button>
                     <button
                       type="button"
@@ -552,20 +549,18 @@ export function SettingsPage() {
                       onClick={() => setConfirmStopServer(false)}
                       disabled={busy === 'stop-server'}
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                 </div>
               ) : null}
               <p className="settings-card__footnote">
-                The control page is at <code>{control.url}</code>. It is loopback-only, so
-                other devices on your Wi-Fi cannot reach it.
+                {t('settings.controlPage', { url: control.url })}
               </p>
             </>
           ) : (
             <p className="settings-card__footnote">
-              Server controls are available in the installed Nocturne app. When running
-              from source with <code>npm run dev</code>, stop it from that terminal.
+              {t('settings.serverControlsUnavailable')}
             </p>
           )}
         </section>
@@ -573,18 +568,15 @@ export function SettingsPage() {
           <div className="settings-card__heading">
             <span className="settings-icon"><Download size={19} /></span>
             <div>
-              <p className="eyebrow">Updates</p>
-              <h2>Keep Nocturne current</h2>
+              <p className="eyebrow">{t('settings.updates')}</p>
+              <h2>{t('settings.updatesTitle')}</h2>
             </div>
             <span className="settings-card__label">
-              {update?.version ? `v${update.version}` : 'Version unknown'}
+              {update?.version ? `v${update.version}` : t('settings.versionUnknown')}
             </span>
           </div>
           <p className="settings-card__copy">
-            Install a newer Nocturne in place. Choose the update package that came
-            with the new version, or save its address once and update from there
-            afterwards. Your Plex sign-in, saved progress, and settings stay exactly
-            as they are.
+            {t('settings.updatesCopy')}
           </p>
           {update?.canInstall ? (
             <>
@@ -595,7 +587,7 @@ export function SettingsPage() {
                     ? (updateFile.name.length > 28
                       ? `${updateFile.name.slice(0, 26)}…`
                       : updateFile.name)
-                    : 'Choose update package'}
+                    : t('settings.choosePackage')}
                   <input
                     ref={updateFileRef}
                     type="file"
@@ -616,12 +608,12 @@ export function SettingsPage() {
                   {busy === 'update'
                     ? <LoaderCircle size={15} className="spin" />
                     : <Download size={15} />}
-                  Install update
+                  {t('settings.installUpdate')}
                 </button>
               </div>
               <div className="settings-update-source">
                 <label htmlFor="update-address">
-                  Update address <small>optional</small>
+                  {t('settings.updateAddress')} <small>{t('common.optional')}</small>
                 </label>
                 <div>
                   <input
@@ -629,7 +621,7 @@ export function SettingsPage() {
                     type="url"
                     inputMode="url"
                     spellCheck={false}
-                    placeholder="https://example.com/nocturne-update.zip"
+                    placeholder={t('settings.updates_address_placeholder')}
                     value={updateAddress}
                     onChange={(event) => setUpdateAddress(event.target.value)}
                     disabled={Boolean(busy)}
@@ -643,20 +635,18 @@ export function SettingsPage() {
                     {busy === 'update-source'
                       ? <LoaderCircle size={15} className="spin" />
                       : <Check size={15} />}
-                    Save
+                    {t('common.save')}
                   </button>
                 </div>
               </div>
               <p className="settings-card__footnote">
-                Update packages are built with <code>npm run package:update</code> in
-                the Nocturne project. Nocturne restarts itself once an update is
-                installed.
+                {t('settings.updatePackagesNote')}
               </p>
             </>
           ) : (
             <p className="settings-card__footnote">
               {update?.reason
-                || 'Nocturne checks how this copy can install updates when the page loads.'}
+                || t('settings.updateFallback')}
             </p>
           )}
         </section>
@@ -664,16 +654,15 @@ export function SettingsPage() {
 
       <section className="settings-danger">
         <div>
-          <p className="eyebrow">Danger zone</p>
-          <h2>Disconnect Plex</h2>
+          <p className="eyebrow">{t('settings.dangerZone')}</p>
+          <h2>{t('settings.disconnectTitle')}</h2>
           <p>
-            This removes the stored Plex token and server details from this PC.
-            It does not touch your Plex library, media files, or Plex account.
+            {t('settings.disconnectCopy')}
           </p>
         </div>
         {confirmDisconnect ? (
           <div className="settings-confirm">
-            <p>Disconnect Nocturne from Plex?</p>
+            <p>{t('settings.disconnectConfirm')}</p>
             <div>
               <button
                 type="button"
@@ -682,7 +671,7 @@ export function SettingsPage() {
                 disabled={busy === 'disconnect' || !localClient}
               >
                 {busy === 'disconnect' ? <LoaderCircle size={15} className="spin" /> : <Unplug size={15} />}
-                Yes, disconnect
+                {t('settings.disconnectYes')}
               </button>
               <button
                 type="button"
@@ -690,7 +679,7 @@ export function SettingsPage() {
                 onClick={() => setConfirmDisconnect(false)}
                 disabled={busy === 'disconnect'}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -700,19 +689,14 @@ export function SettingsPage() {
             className="button button--danger-outline button--small"
             onClick={() => setConfirmDisconnect(true)}
             disabled={!localClient}
-            title={localClient ? undefined : 'Change this on the PC running Nocturne'}
+            title={localClient ? undefined : t('settings.changeOnPc')}
           >
             <Unplug size={15} />
-            Disconnect Plex
+            {t('settings.disconnectPlex')}
           </button>
         )}
       </section>
 
-      <footer className="settings-footer">
-        <span className="settings-footer__mark">✦</span>
-        <p>Nocturne {health?.install?.version || '1.4'} · A private cinema for the library you already own.</p>
-        <span>Built for Plex</span>
-      </footer>
     </div>
   )
 }

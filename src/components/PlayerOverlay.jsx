@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../api.js'
+import { useI18n } from '../i18n/index.jsx'
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
@@ -118,6 +119,7 @@ export function PlayerOverlay({
   onReport,
   onEnded,
 }) {
+  const { t } = useI18n()
   const { item, session, phase, error, pendingOffset = 0, nextEpisode = null } = playback
   const containerRef = useRef(null)
   const videoRef = useRef(null)
@@ -347,7 +349,7 @@ export function PlayerOverlay({
       if (!current?.burnSubtitles) {
         setSubtitleStatus({
           kind: 'error',
-          text: 'This subtitle track could not be displayed. Try another track or open the title in Plex.',
+          text: t('player.subtitleError'),
         })
       }
       return
@@ -356,7 +358,7 @@ export function PlayerOverlay({
     subtitleFallbackRef.current = true
     setSubtitleStatus({
       kind: 'working',
-      text: 'Plex could not send this subtitle as text. Restarting with burn-in…',
+      text: t('player.subtitleBurn'),
     })
     onRestart(readTime(), {
       audioStreamId: selectedAudioId,
@@ -377,7 +379,7 @@ export function PlayerOverlay({
 
     const controller = new AbortController()
     setSubtitleLoading(true)
-    setSubtitleStatus({ kind: 'working', text: 'Loading this subtitle…' })
+    setSubtitleStatus({ kind: 'working', text: t('player.subtitleLoading') })
 
     fetch(selectedSubtitleUrl, {
       signal: controller.signal,
@@ -385,15 +387,15 @@ export function PlayerOverlay({
       headers: { Accept: 'text/vtt' },
     })
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Subtitle request failed (HTTP ${response.status}).`)
+        if (!response.ok) throw new Error(t('player.subtitle.http_error', { status: response.status }))
         const body = await response.text()
         if (!body.trim() || !/^\uFEFF?WEBVTT/.test(body.trimStart())) {
-          throw new Error('Plex did not return a WebVTT subtitle.')
+          throw new Error(t('player.subtitleNoWebvtt'))
         }
         if (requestId !== subtitleRequestRef.current) return
 
         const cues = parseVttCues(body)
-        if (!cues.length) throw new Error('Plex returned a subtitle with no readable cues.')
+        if (!cues.length) throw new Error(t('player.subtitleNoCues'))
 
         setSubtitleCues(cues)
         setSubtitleLoading(false)
@@ -430,7 +432,7 @@ export function PlayerOverlay({
     setSubtitleStatus(session.burnSubtitles && session.selectedSubtitleId
       ? {
           kind: 'info',
-          text: 'Plex is burning this subtitle into the video. It may take a moment to appear.',
+          text: t('player.subtitleBurning'),
         }
       : null)
     setMenuOpen(false)
@@ -535,7 +537,7 @@ export function PlayerOverlay({
           if (cancelled) return
           if (!Hls.isSupported()) {
             setStreamError(new Error(
-              'This browser cannot play Plex’s HLS stream. Try Microsoft Edge, Chrome, or update your browser.',
+              t('player.hlsUnsupported'),
             ))
             setLoading(false)
             return
@@ -562,8 +564,8 @@ export function PlayerOverlay({
             setLoading(false)
             setStreamError(new Error(
               data.type === Hls.ErrorTypes.NETWORK_ERROR
-                ? 'Plex stopped sending the video stream. Check that Plex is still running, then try again.'
-                : 'This video could not be decoded in the browser. Try again or open it in Plex.',
+                ? t('player.streamStopped')
+                : t('player.decodeFailed'),
             ))
           })
 
@@ -573,7 +575,7 @@ export function PlayerOverlay({
         .catch(() => {
           if (cancelled) return
           setLoading(false)
-          setStreamError(new Error('Nocturne could not load the HLS player for this stream.'))
+          setStreamError(new Error(t('player.hlsLoadFailed')))
         })
     }
 
@@ -672,8 +674,8 @@ export function PlayerOverlay({
   const ended = phase === 'ended'
   const showVideo = Boolean(session) && !ended && !fatalError
   const startLabel = pendingOffset > 5000
-    ? `Resuming at ${formatClock(pendingOffset)}`
-    : 'Opening your Plex stream'
+    ? t('player.resumingAt', { time: formatClock(pendingOffset) })
+    : t('player.openingStream')
 
   useEffect(() => {
     if (!ended || !nextEpisode || autoPlayOff) {
@@ -704,7 +706,7 @@ export function PlayerOverlay({
       ref={containerRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Playing ${title || 'video'}`}
+      aria-label={t('player.playing', { title: title || t('player.video') })}
       tabIndex={-1}
       onMouseMove={revealControls}
       onTouchStart={revealControls}
@@ -766,7 +768,7 @@ export function PlayerOverlay({
             if (session?.mode !== 'direct') return
             setLoading(false)
             setStreamError(new Error(
-              'The browser could not play this file directly. Try again, or open it in Plex.',
+              t('player.directFailed'),
             ))
           }}
         />
@@ -789,18 +791,18 @@ export function PlayerOverlay({
             revealControls()
           }}
         >
-          Skip intro
+          {t('player.skipIntro')}
           <SkipForward size={17} />
         </button>
       ) : null}
 
       <header className="player-chrome player-chrome--top">
-        <button type="button" className="player-icon-button" onClick={handleClose} aria-label="Close player">
+        <button type="button" className="player-icon-button" onClick={handleClose} aria-label={t('player.close')}>
           <X size={21} />
         </button>
         <div className="player-heading">
           <p className="player-heading__eyebrow">
-            {item?.type === 'episode' ? 'Episode' : 'Now playing'}
+            {item?.type === 'episode' ? t('player.episode') : t('player.nowPlaying')}
           </p>
           <h2>{title}</h2>
           {subtitle ? <p className="player-heading__meta">{subtitle}</p> : null}
@@ -808,13 +810,13 @@ export function PlayerOverlay({
         {session ? (
           <span className="player-badge">
             <span className="status-dot status-dot--violet" aria-hidden="true" />
-            {session.directPlay ? 'Direct play' : 'Plex transcode'}
+            {session.directPlay ? t('player.directPlay') : t('player.transcode')}
           </span>
         ) : null}
       </header>
 
       {showVideo && (needsPlay || (!isPlaying && !loading)) ? (
-        <button type="button" className="player-center-play" onClick={togglePlay} aria-label="Play">
+        <button type="button" className="player-center-play" onClick={togglePlay} aria-label={t('common.play')}>
           <Play size={34} fill="currentColor" />
         </button>
       ) : null}
@@ -822,9 +824,9 @@ export function PlayerOverlay({
       {starting || (loading && showVideo && !fatalError) ? (
         <div className="player-status" role="status" aria-live="polite">
           <LoaderCircle size={28} className="spin" aria-hidden="true" />
-          <span>{starting ? startLabel : 'Buffering'}</span>
+          <span>{starting ? startLabel : t('player.buffering')}</span>
           {!session?.directPlay && session ? (
-            <small>Plex is preparing this video for the browser.</small>
+            <small>{t('player.preparing')}</small>
           ) : null}
         </div>
       ) : null}
@@ -834,12 +836,12 @@ export function PlayerOverlay({
           <div className="player-failure__icon" aria-hidden="true">
             <TriangleAlert size={26} />
           </div>
-          <p className="eyebrow">{phase === 'error' ? 'Playback did not start' : 'The stream stopped'}</p>
-          <h2>{phase === 'error' ? 'Nocturne could not open this title' : 'Plex stopped sending video'}</h2>
-          <p>{fatalError.message || 'Something interrupted playback.'}</p>
+          <p className="eyebrow">{phase === 'error' ? t('player.errorEyebrow') : t('player.stoppedEyebrow')}</p>
+          <h2>{phase === 'error' ? t('player.errorTitle') : t('player.stoppedTitle')}</h2>
+          <p>{fatalError.message || t('player.interrupted')}</p>
           {fatalError.detail ? (
             <details className="technical-details">
-              <summary>Technical details</summary>
+              <summary>{t('player.technicalDetails')}</summary>
               <pre>{fatalError.detail}</pre>
             </details>
           ) : null}
@@ -847,12 +849,12 @@ export function PlayerOverlay({
             {phase === 'error' ? (
               <button type="button" className="button button--primary" onClick={onRetry}>
                 <RotateCw size={16} />
-                Try again
+                {t('common.tryAgain')}
               </button>
             ) : (
               <button type="button" className="button button--primary" onClick={retryStream}>
                 <RotateCw size={16} />
-                Restart stream
+                {t('player.restartStream')}
               </button>
             )}
             <a
@@ -863,10 +865,10 @@ export function PlayerOverlay({
               onClick={handleClose}
             >
               <ExternalLink size={16} />
-              Open in Plex
+              {t('player.openInPlex')}
             </a>
             <button type="button" className="button button--ghost" onClick={handleClose}>
-              Close
+              {t('common.close')}
             </button>
           </div>
         </div>
@@ -876,16 +878,16 @@ export function PlayerOverlay({
         <div className="player-ended">
           {nextEpisode ? (
             <>
-              <p className="eyebrow">Up next</p>
+              <p className="eyebrow">{t('player.upNext')}</p>
               <h2>{nextEpisode.seriesTitle || nextEpisode.title}</h2>
               <p className="player-ended__next">
                 {[nextEpisode.episodeCode, nextEpisode.episodeTitle].filter(Boolean).join(' · ')
-                  || 'Next episode'}
+                  || t('player.nextEpisode')}
               </p>
               <p>
                 {countdown > 0
-                  ? `Autoplay starts in ${countdown} second${countdown === 1 ? '' : 's'}.`
-                  : 'Autoplay is paused.'}
+                  ? t('player.autoplayStarts', { seconds: countdown })
+                  : t('player.autoplayPaused')}
               </p>
               <div className="player-ended__actions">
                 <button
@@ -894,7 +896,7 @@ export function PlayerOverlay({
                   onClick={onPlayNext}
                 >
                   <Play size={17} fill="currentColor" />
-                  Play next episode
+                  {t('player.playNextEpisode')}
                 </button>
                 <button
                   type="button"
@@ -905,37 +907,37 @@ export function PlayerOverlay({
                   }}
                   disabled={autoPlayOff}
                 >
-                  Cancel autoplay
+                  {t('player.cancelAutoplay')}
                 </button>
                 <button
                   type="button"
                   className="button button--ghost"
                   onClick={() => onClose(timeRef.current)}
                 >
-                  Back to Nocturne
+                  {t('player.backToNocturne')}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <p className="eyebrow">End of playback</p>
+              <p className="eyebrow">{t('player.endEyebrow')}</p>
               <h2>{title}</h2>
               <p>
                 {item?.type === 'episode'
-                  ? 'This episode is finished and Plex has been updated.'
-                  : 'The credits have rolled, and your Plex watch history is up to date.'}
+                  ? t('player.endEpisode')
+                  : t('player.endMovie')}
               </p>
               <div className="player-ended__actions">
                 <button type="button" className="button button--primary button--large" onClick={onReplay}>
                   <RotateCcw size={17} />
-                  Play again
+                  {t('player.playAgain')}
                 </button>
                 <button
                   type="button"
                   className="button button--glass button--large"
                   onClick={() => onClose(timeRef.current)}
                 >
-                  Back to Nocturne
+                  {t('player.backToNocturne')}
                 </button>
               </div>
             </>
@@ -963,8 +965,8 @@ export function PlayerOverlay({
               max={durationForSlider}
               step="1000"
               value={clamp(Math.round(displayTime), 0, durationForSlider)}
-              aria-label="Seek"
-              aria-valuetext={`${formatClock(displayTime)} of ${formatClock(duration)}`}
+              aria-label={t('player.seek')}
+              aria-valuetext={t('player.scrubValue', { current: formatClock(displayTime), duration: formatClock(duration) })}
               onChange={(event) => setScrubMs(Number(event.target.value))}
               onPointerUp={(event) => seekTo(Number(event.currentTarget.value))}
               onKeyUp={(event) => {
@@ -981,7 +983,7 @@ export function PlayerOverlay({
                 type="button"
                 className="player-icon-button player-icon-button--primary"
                 onClick={togglePlay}
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? t('common.pause') : t('common.play')}
               >
                 {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
               </button>
@@ -989,8 +991,8 @@ export function PlayerOverlay({
                 type="button"
                 className="player-icon-button player-icon-button--seek"
                 onClick={() => seekBy(-SKIP_SECONDS * 1000)}
-                aria-label={`Back ${SKIP_SECONDS} seconds`}
-                title={`Back ${SKIP_SECONDS} seconds (←)`}
+                aria-label={t('player.backAria', { seconds: SKIP_SECONDS })}
+                title={t('player.backTitle', { seconds: SKIP_SECONDS })}
               >
                 <span className="player-seek-icon" aria-hidden="true">
                   <RotateCcw size={23} strokeWidth={1.7} />
@@ -1001,8 +1003,8 @@ export function PlayerOverlay({
                 type="button"
                 className="player-icon-button player-icon-button--seek"
                 onClick={() => seekBy(SKIP_SECONDS * 1000)}
-                aria-label={`Forward ${SKIP_SECONDS} seconds`}
-                title={`Forward ${SKIP_SECONDS} seconds (→)`}
+                aria-label={t('player.forwardAria', { seconds: SKIP_SECONDS })}
+                title={t('player.forwardTitle', { seconds: SKIP_SECONDS })}
               >
                 <span className="player-seek-icon" aria-hidden="true">
                   <RotateCw size={23} strokeWidth={1.7} />
@@ -1020,9 +1022,9 @@ export function PlayerOverlay({
                 type="button"
                 className={`player-icon-button${menuOpen ? ' is-active' : ''}`}
                 onClick={() => setMenuOpen((value) => !value)}
-                aria-label="Audio and subtitles"
+                aria-label={t('player.tracksAria')}
                 aria-expanded={menuOpen}
-                title="Audio and subtitles (C)"
+                title={t('player.tracksAria')}
               >
                 <Captions size={19} />
               </button>
@@ -1030,7 +1032,7 @@ export function PlayerOverlay({
                 type="button"
                 className="player-icon-button"
                 onClick={() => setMuted((value) => !value)}
-                aria-label={muted || volume === 0 ? 'Unmute' : 'Mute'}
+                aria-label={muted || volume === 0 ? t('player.unmute') : t('player.mute')}
               >
                 {muted || volume === 0 ? <VolumeX size={19} /> : <Volume2 size={19} />}
               </button>
@@ -1041,7 +1043,7 @@ export function PlayerOverlay({
                 max="1"
                 step="0.05"
                 value={muted ? 0 : volume}
-                aria-label="Volume"
+                aria-label={t('player.volume')}
                 onChange={(event) => {
                   const next = Number(event.target.value)
                   setVolume(next)
@@ -1057,7 +1059,7 @@ export function PlayerOverlay({
                 type="button"
                 className="player-icon-button"
                 onClick={toggleFullscreen}
-                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                aria-label={isFullscreen ? t('player.exitFullscreen') : t('player.enterFullscreen')}
               >
                 {isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
@@ -1065,17 +1067,17 @@ export function PlayerOverlay({
           </div>
 
           {menuOpen ? (
-            <div className="player-tracks" role="dialog" aria-label="Audio and subtitles">
+            <div className="player-tracks" role="dialog" aria-label={t('player.tracksAria')}>
               <header className="player-tracks__head">
                 <div>
-                  <p className="eyebrow">Playback</p>
-                  <h3>Audio &amp; subtitles</h3>
+                  <p className="eyebrow">{t('player.playback')}</p>
+                  <h3>{t('player.tracksTitle')}</h3>
                 </div>
                 <button
                   type="button"
                   className="player-icon-button"
                   onClick={() => setMenuOpen(false)}
-                  aria-label="Close audio and subtitle menu"
+                  aria-label={t('player.closeTracks')}
                 >
                   <X size={17} />
                 </button>
@@ -1085,7 +1087,7 @@ export function PlayerOverlay({
                 <section>
                   <h4>
                     <AudioLines size={14} />
-                    Audio
+                    {t('player.audio')}
                   </h4>
                   {audioTracks.length ? audioTracks.map((track) => (
                     <button
@@ -1098,16 +1100,16 @@ export function PlayerOverlay({
                       {track.id === selectedAudioId ? <Check size={15} /> : null}
                     </button>
                   )) : (
-                    <p className="player-tracks__empty">Plex did not list separate audio tracks.</p>
+                    <p className="player-tracks__empty">{t('player.noAudioTracks')}</p>
                   )}
                 </section>
 
                 <section>
                   <h4>
                     <Captions size={14} />
-                    Subtitles
+                    {t('player.subtitles')}
                     {subtitleLoading ? (
-                      <LoaderCircle size={12} className="spin" aria-label="Loading subtitles" />
+                      <LoaderCircle size={12} className="spin" aria-label={t('player.loadingSubtitles')} />
                     ) : null}
                   </h4>
                   <button
@@ -1115,7 +1117,7 @@ export function PlayerOverlay({
                     className={`player-tracks__option${!selectedSubtitleId ? ' is-selected' : ''}`}
                     onClick={() => chooseSubtitle(null)}
                   >
-                    <span className="player-tracks__label">Off</span>
+                    <span className="player-tracks__label">{t('player.off')}</span>
                     {!selectedSubtitleId ? <Check size={15} /> : null}
                   </button>
                   {subtitleTracks.map((track) => (
@@ -1128,7 +1130,7 @@ export function PlayerOverlay({
                       <span className="player-tracks__label">
                         {track.displayTitle}
                         <small>
-                          {[track.forced ? 'Forced' : null, track.isImage ? 'Burn-in' : 'Text']
+                          {[track.forced ? t('player.forced') : null, track.isImage ? t('player.burnIn') : t('player.text')]
                             .filter(Boolean)
                             .join(' · ')}
                         </small>
@@ -1137,7 +1139,7 @@ export function PlayerOverlay({
                     </button>
                   ))}
                   {!subtitleTracks.length ? (
-                    <p className="player-tracks__empty">This file has no subtitle tracks.</p>
+                    <p className="player-tracks__empty">{t('player.noSubtitleTracks')}</p>
                   ) : null}
                 </section>
               </div>
@@ -1150,14 +1152,13 @@ export function PlayerOverlay({
 
               {subtitleTracks.some((track) => track.isImage) ? (
                 <p className="player-tracks__note">
-                  Image subtitles restart the stream so Plex can burn them into the picture.
+                  {t('player.imageSubtitlesNote')}
                 </p>
               ) : null}
 
               {subtitleTracks.some((track) => !track.isImage) ? (
                 <p className="player-tracks__note">
-                  Text subtitles load instantly. If Plex cannot convert one, Nocturne
-                  restarts the stream and burns it in automatically.
+                  {t('player.textSubtitlesNote')}
                 </p>
               ) : null}
             </div>

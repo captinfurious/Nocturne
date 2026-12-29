@@ -15,21 +15,23 @@ import {
   WifiOff,
 } from 'lucide-react'
 import { api } from '../api.js'
-import { NocturneBrand, NocturneMark } from '../components/Logo.jsx'
+import { NetflixBrand, NetflixMark } from '../components/Logo.jsx'
 import { usePageTitle } from '../hooks/usePageTitle.js'
+import { useI18n } from '../i18n/index.jsx'
 
 const TOKEN_HELP_URL = 'https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/'
 
 function Stepper({ phase }) {
+  const { t } = useI18n()
   const connected = phase === 'connected'
   const steps = [
-    { label: 'Sign in to Plex', active: !connected, done: connected },
-    { label: 'Find your server', active: connected, done: false },
-    { label: 'Open your cinema', active: false, done: false },
+    { label: t('setup.stepSignIn'), active: !connected, done: connected },
+    { label: t('setup.stepFind'), active: connected, done: false },
+    { label: t('setup.stepOpen'), active: false, done: false },
   ]
 
   return (
-    <ol className="setup-steps" aria-label="Connection steps">
+    <ol className="setup-steps" aria-label={t('setup.stepsAria')}>
       {steps.map((step, index) => (
         <li
           key={step.label}
@@ -46,7 +48,8 @@ function Stepper({ phase }) {
 }
 
 export function SetupPage({ onConnected, reason = null }) {
-  usePageTitle('Connect Plex')
+  const { t } = useI18n()
+  usePageTitle(t('setup.title'))
 
   const [pin, setPin] = useState(null)
   const [phase, setPhase] = useState('starting')
@@ -181,54 +184,45 @@ export function SetupPage({ onConnected, reason = null }) {
   return (
     <div className="setup">
       <section className="setup__stage" aria-labelledby="setup-stage-title">
-        <div className="setup__ambient" aria-hidden="true">
-          <span className="setup__orbit setup__orbit--one" />
-          <span className="setup__orbit setup__orbit--two" />
-          <span className="setup__star">✦</span>
-          <span className="setup__glow" />
-        </div>
-
         <div className="setup__stage-top">
-          <NocturneBrand tagline={false} />
-          <span className="setup__edition">For Plex</span>
+          <NetflixBrand />
+          <span className="setup__edition">{t('setup.edition')}</span>
         </div>
 
         <div className="setup__stage-content">
           <p className="eyebrow">
             <Sparkles size={14} />
-            Your library, reimagined
+            {t('setup.stageEyebrow')}
           </p>
           <h1 id="setup-stage-title">
-            Every film.
+            {t('setup.stageTitle1')}
             <br />
-            <span>One marquee.</span>
+            <span>{t('setup.stageTitle2')}</span>
           </h1>
           <p className="setup__lede">
-            Nocturne turns the Plex library you already own into a private, cinematic
-            streaming room — with its own look, its own rhythm, and none of your
-            files ever copied.
+            {t('setup.lede')}
           </p>
           <ul className="setup__features">
-            <li><span />Real posters, backdrops and metadata from Plex</li>
-            <li><span />Continue watching with your existing Plex progress</li>
-            <li><span />Search across every film and series you own</li>
+            <li><span />{t('setup.feature1')}</li>
+            <li><span />{t('setup.feature2')}</li>
+            <li><span />{t('setup.feature3')}</li>
           </ul>
         </div>
 
         <div className="setup__stage-footer">
-          <span><ShieldCheck size={14} /> Local-first</span>
-          <span>No media copied</span>
-          <span>Powered by Plex</span>
+          <span><ShieldCheck size={14} /> {t('setup.footerLocal')}</span>
+          <span>{t('setup.footerNoCopy')}</span>
+          <span>{t('setup.footerPlex')}</span>
         </div>
       </section>
 
       <section className="setup__panel" aria-labelledby="setup-card-title">
         <div className="setup__card">
           <div className="setup__card-head">
-            <NocturneMark size={40} />
+            <NetflixMark size={40} />
             <div>
-              <p className="eyebrow">One-time setup</p>
-              <h2 id="setup-card-title">Connect your Plex account</h2>
+              <p className="eyebrow">{t('setup.oneTime')}</p>
+              <h2 id="setup-card-title">{t('setup.connectTitle')}</h2>
             </div>
           </div>
 
@@ -238,8 +232,8 @@ export function SetupPage({ onConnected, reason = null }) {
             <div className="alert alert--warning alert--compact" role="status">
               <CircleAlert size={16} />
               <div>
-                <strong>The previous Plex connection expired.</strong>
-                <p>{reason} Sign in again to reconnect Nocturne.</p>
+                <strong>{t('setup.expiredTitle')}</strong>
+                <p>{t('setup.expiredBody', { reason })}</p>
               </div>
             </div>
           ) : null}
@@ -248,8 +242,8 @@ export function SetupPage({ onConnected, reason = null }) {
             <div className="setup-state setup-state--center" role="status" aria-live="polite">
               <LoaderCircle size={26} className="spin" />
               <div>
-                <strong>Preparing a secure sign-in code</strong>
-                <p>Nocturne is talking to plex.tv. This takes a moment.</p>
+                <strong>{t('setup.preparing')}</strong>
+                <p>{t('setup.preparingBody')}</p>
               </div>
             </div>
           ) : null}
@@ -257,7 +251,7 @@ export function SetupPage({ onConnected, reason = null }) {
           {showSignIn ? (
             <div className="setup-state">
               <p className="setup-state__copy">
-                Sign in on Plex’s own website. Nocturne never sees your Plex password.
+                {t('setup.signInCopy')}
               </p>
 
               <a
@@ -266,32 +260,31 @@ export function SetupPage({ onConnected, reason = null }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                Sign in to Plex
+                {t('setup.signInButton')}
                 <ExternalLink size={16} />
               </a>
 
               <button type="button" className="pin-code" onClick={copyCode}>
-                <span className="pin-code__label">Your one-time code</span>
+                <span className="pin-code__label">{t('setup.oneTimeCode')}</span>
                 <span className="pin-code__value">{pin.code}</span>
                 <span className="pin-code__copy">
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy code'}
+                  {copied ? t('setup.copied') : t('setup.copyCode')}
                 </span>
               </button>
 
               <div className="setup-wait" role="status" aria-live="polite">
                 <span className="setup-wait__pulse" aria-hidden="true" />
-                Waiting for Plex sign-in…
+                {t('setup.waiting')}
               </div>
               <p className="setup-state__hint">
-                After signing in, keep this page open. It connects automatically.
-                The code expires in a few minutes.
+                {t('setup.signInHint')}
               </p>
 
               {pollIssue ? (
                 <p className="inline-warning">
                   <CircleAlert size={14} />
-                  {pollIssue.message} Still trying…
+                  {pollIssue.message} {t('setup.stillTrying')}
                 </p>
               ) : null}
             </div>
@@ -300,10 +293,9 @@ export function SetupPage({ onConnected, reason = null }) {
           {phase === 'connected' ? (
             <div className="setup-state setup-state--success" role="status" aria-live="polite">
               <div className="success-ring"><CheckCircle2 size={32} /></div>
-              <strong>You’re in.</strong>
+              <strong>{t('setup.youreIn')}</strong>
               <p>
-                Connected to <b>{connectedServer?.name || 'your Plex server'}</b>.
-                Opening your cinema…
+                {t('setup.connectedTo', { server: connectedServer?.name || t('setup.yourPlexServer') })} {t('setup.openingCinema')}
               </p>
               <LoaderCircle size={18} className="spin" />
             </div>
@@ -314,13 +306,13 @@ export function SetupPage({ onConnected, reason = null }) {
               <div className="alert alert--warning">
                 <CircleAlert size={18} />
                 <div>
-                  <strong>That sign-in code expired.</strong>
-                  <p>No problem — get a fresh code and try again.</p>
+                  <strong>{t('setup.codeExpiredTitle')}</strong>
+                  <p>{t('setup.codeExpiredBody')}</p>
                 </div>
               </div>
               <button type="button" className="button button--primary button--full" onClick={startOver}>
                 <RefreshCw size={16} />
-                Get a new code
+                {t('setup.getNewCode')}
               </button>
             </div>
           ) : null}
@@ -330,17 +322,17 @@ export function SetupPage({ onConnected, reason = null }) {
               <div className="alert alert--error">
                 <CircleAlert size={18} />
                 <div>
-                  <strong>{error?.message || 'Nocturne could not connect to Plex.'}</strong>
+                  <strong>{error?.message || t('setup.connectError')}</strong>
                   {error?.detail ? <p>{error.detail}</p> : null}
                 </div>
               </div>
               <button type="button" className="button button--primary button--full" onClick={startOver}>
                 <RefreshCw size={16} />
-                Try Plex sign-in again
+                {t('setup.trySignInAgain')}
               </button>
               {error?.attempts ? (
                 <details className="technical-details">
-                  <summary>Connection details</summary>
+                  <summary>{t('setup.connectionDetails')}</summary>
                   <pre>{error.attempts}</pre>
                 </details>
               ) : null}
@@ -354,7 +346,7 @@ export function SetupPage({ onConnected, reason = null }) {
               onClick={() => setManualOpen((open) => !open)}
             >
               <KeyRound size={15} />
-              {manualOpen ? 'Hide token sign-in' : 'Use a Plex token instead'}
+              {manualOpen ? t('setup.hideTokenSignIn') : t('setup.useToken')}
             </button>
           ) : null}
 
@@ -365,7 +357,7 @@ export function SetupPage({ onConnected, reason = null }) {
               onClick={() => setManualOpen((open) => !open)}
             >
               <KeyRound size={15} />
-              {manualOpen ? 'Hide manual connection' : 'Connect with a token and server address'}
+              {manualOpen ? t('setup.hideManual') : t('setup.useManual')}
             </button>
           ) : null}
 
@@ -374,18 +366,18 @@ export function SetupPage({ onConnected, reason = null }) {
               <div className="manual-form__head">
                 <Server size={17} />
                 <div>
-                  <strong>Manual Plex connection</strong>
-                  <p>Use this only if Plex sign-in cannot find your server.</p>
+                  <strong>{t('setup.manualTitle')}</strong>
+                  <p>{t('setup.manualCopy')}</p>
                 </div>
               </div>
 
               <label className="field">
-                <span>Plex token</span>
+                <span>{t('setup.plexToken')}</span>
                 <input
                   type="password"
                   value={manualToken}
                   onChange={(event) => setManualToken(event.target.value)}
-                  placeholder="Paste your X-Plex-Token"
+                  placeholder={t('setup.tokenPlaceholder')}
                   autoComplete="off"
                   spellCheck="false"
                   required
@@ -393,7 +385,7 @@ export function SetupPage({ onConnected, reason = null }) {
               </label>
 
               <label className="field">
-                <span>Server address <small>optional</small></span>
+                <span>{t('setup.serverAddress')} <small>{t('common.optional')}</small></span>
                 <input
                   type="url"
                   value={manualServer}
@@ -405,7 +397,7 @@ export function SetupPage({ onConnected, reason = null }) {
               </label>
 
               <a className="small-link" href={TOKEN_HELP_URL} target="_blank" rel="noreferrer">
-                How to find your Plex token
+                {t('setup.tokenHelp')}
                 <ExternalLink size={12} />
               </a>
 
@@ -425,7 +417,7 @@ export function SetupPage({ onConnected, reason = null }) {
                 disabled={manualBusy || !manualToken.trim()}
               >
                 {manualBusy ? <LoaderCircle size={16} className="spin" /> : <ArrowRight size={16} />}
-                {manualBusy ? 'Connecting…' : 'Connect with token'}
+                {manualBusy ? t('setup.connecting') : t('setup.connectWithToken')}
               </button>
             </form>
           ) : null}
@@ -433,15 +425,14 @@ export function SetupPage({ onConnected, reason = null }) {
           <div className="setup__privacy">
             <ShieldCheck size={16} />
             <p>
-              Your Plex token is stored only on this PC, never in the browser or
-              in Nocturne’s code. The local Nocturne server talks to Plex for you.
+              {t('setup.privacy')}
             </p>
           </div>
         </div>
 
         <p className="setup__panel-foot">
           <WifiOff size={13} />
-          Plex Media Server must be running on this PC for playback.
+          {t('setup.plexMustRun')}
         </p>
       </section>
     </div>

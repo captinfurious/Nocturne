@@ -1,0 +1,66 @@
+.opening-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #000000;
+  pointer-events: none;
+  animation: introCurtain 3600ms ease-in-out both;
+}
+
+.opening-intro__logo {
+  width: clamp(72px, 9vw, 144px);
+  height: auto;
+  aspect-ratio: 551 / 1000;
+  animation: introLogo 3600ms var(--ease-soft) both;
+}
+
+@keyframes introCurtain {
+  0%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes introLogo {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  24%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-intro {
+    animation: introReducedCurtain 520ms ease both !important;
+  }
+
+  .opening-intro__logo {
+    transform: none;
+    animation: introReducedLogo 520ms ease both !important;
+  }
+
+  @keyframes introReducedCurtain {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes introReducedLogo {
+    0% { opacity: 0; }
+    35%,
+    70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

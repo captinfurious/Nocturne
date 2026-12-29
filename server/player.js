@@ -30,7 +30,7 @@ function requireCredentials() {
   const credentials = getCredentials()
   if (!credentials.token || !credentials.server?.uri) {
     throw plexError(
-      'Nocturne is not connected to Plex yet. Sign in on the setup screen first.',
+      'Netflix is not connected to Plex yet. Sign in on the setup screen first.',
       'NOT_CONFIGURED',
       503,
     )
@@ -41,7 +41,7 @@ function requireCredentials() {
 function plexUrl(pathWithQuery) {
   const { server } = requireCredentials()
   if (typeof pathWithQuery !== 'string' || !pathWithQuery.startsWith('/')) {
-    throw plexError('Nocturne built an invalid Plex playback address.', 'BAD_PLAYER_PATH', 500)
+    throw plexError('Netflix built an invalid Plex playback address.', 'BAD_PLAYER_PATH', 500)
   }
 
   const base = server.uri.replace(/\/+$/, '')
@@ -49,11 +49,11 @@ function plexUrl(pathWithQuery) {
   try {
     url = new URL(`${base}${pathWithQuery}`)
   } catch {
-    throw plexError('Nocturne built an invalid Plex playback address.', 'BAD_PLAYER_PATH', 500)
+    throw plexError('Netflix built an invalid Plex playback address.', 'BAD_PLAYER_PATH', 500)
   }
 
   if (url.origin !== new URL(base).origin) {
-    throw plexError('Nocturne refused an unexpected playback address.', 'BAD_PLAYER_PATH', 500)
+    throw plexError('Netflix refused an unexpected playback address.', 'BAD_PLAYER_PATH', 500)
   }
   return url
 }
@@ -652,7 +652,7 @@ async function fetchUpstream(session, pathWithQuery, { range, timeout = 45000 } 
     throw plexError(
       timedOut
         ? 'Plex took too long to start this video. It may be busy transcoding another stream.'
-        : 'Nocturne could not reach Plex while starting playback. Check that Plex is running.',
+        : 'Netflix could not reach Plex while starting playback. Check that Plex is running.',
       'PLEX_PLAYBACK_UNREACHABLE',
       502,
       error?.message || null,
@@ -815,24 +815,24 @@ export async function streamMaster(req, res, id) {
 
 function validateHlsTarget(value) {
   if (typeof value !== 'string' || !value.startsWith('/')) {
-    throw plexError('Nocturne rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
+    throw plexError('Netflix rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
   }
   if (value.length > 4096 || value.includes('..') || value.includes('\\') || value.startsWith('//')) {
-    throw plexError('Nocturne rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
+    throw plexError('Netflix rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
   }
 
   let parsed
   try {
     parsed = new URL(value, 'http://nocturne.local')
   } catch {
-    throw plexError('Nocturne rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
+    throw plexError('Netflix rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
   }
 
   if (parsed.origin !== 'http://nocturne.local') {
-    throw plexError('Nocturne rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
+    throw plexError('Netflix rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
   }
   if (!parsed.pathname.startsWith('/video/:/transcode/universal/')) {
-    throw plexError('Nocturne rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
+    throw plexError('Netflix rejected an invalid stream address.', 'BAD_STREAM_PATH', 400)
   }
 
   parsed.searchParams.delete('X-Plex-Token')

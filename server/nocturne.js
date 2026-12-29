@@ -80,6 +80,24 @@ function latestPerSeries(items) {
   })
 }
 
+function streamLanguages(raw, streamType) {
+  const languages = new Set()
+
+  for (const media of Array.isArray(raw.Media) ? raw.Media : []) {
+    for (const part of Array.isArray(media?.Part) ? media.Part : []) {
+      for (const stream of Array.isArray(part?.Stream) ? part.Stream : []) {
+        if (stream.streamType !== streamType) continue
+        const language = typeof stream.language === 'string' ? stream.language.trim() : ''
+        const code = typeof stream.languageCode === 'string' ? stream.languageCode.trim() : ''
+        const value = language || code
+        if (value) languages.add(value)
+      }
+    }
+  }
+
+  return [...languages].sort((a, b) => a.localeCompare(b))
+}
+
 export function normalizeItem(raw) {
   if (!raw) return null
 
@@ -145,6 +163,8 @@ export function normalizeItem(raw) {
     container: media?.container || null,
     videoCodec: media?.videoCodec || null,
     audioCodec: media?.audioCodec || null,
+    audioLanguages: streamLanguages(raw, 2),
+    subtitleLanguages: streamLanguages(raw, 3),
     images: imagesFor(raw, { episode: isEpisode }),
   }
 }
@@ -459,6 +479,59 @@ export async function buildAllTitlesPage(
       title: segment.library.title,
       count: segment.total,
     })),
+  }
+}
+
+async function getDetailedSectionItems(sectionKey) {
+  const items = []
+  let start = 0
+  let totalSize = Number.POSITIVE_INFINITY
+
+  while (start < totalSize) {
+    const container = await getSectionItems(sectionKey, {
+      sort: 'titleSort:asc',
+      start,
+      size: 200,
+      details: true,
+    })
+    const metadata = Array.isArray(container.Metadata) ? container.Metadata : []
+    if (!metadata.length) break
+
+    items.push(...metadata)
+    totalSize = intOrZero(container.totalSize)
+    start += metadata.length
+    if (!totalSize) break
+  }
+
+  return items
+}
+
+export async function buildLanguagesPage({ language = '', start = 0, size = 60 } = {}) {
+  const libraries = (await getLibraries()).filter((library) => ['movie', 'show'].includes(library.type))
+  const pages = await Promise.all(
+    libraries.map((library) => getDetailedSectionItems(library.key)),
+  )
+  const allItems = uniqueItems(pages.flat().map(normalizeItem).filter(Boolean))
+  const languages = [...new Set(allItems.flatMap((item) => item.audioLanguages))]
+    .sort((a, b) => a.localeCompare(b))
+  const selectedLanguage = typeof language === 'string' ? language.trim() : ''
+  const filteredItems = selectedLanguage
+    ? allItems.filter((item) => item.audioLanguages.includes(selectedLanguage))
+    : allItems
+  const totalSize = filteredItems.length
+  const from = Math.max(0, Math.min(Number.parseInt(start, 10) || 0, totalSize))
+  const count = Math.min(120, Math.max(1, Number.parseInt(size, 10) || 60))
+  const to = Math.min(totalSize, from + count)
+  const items = filteredItems.slice(from, to)
+
+  return {
+    languages,
+    items,
+    start: from,
+    size: items.length,
+    nextStart: to,
+    hasMore: to < totalSize,
+    totalSize,
   }
 }
 

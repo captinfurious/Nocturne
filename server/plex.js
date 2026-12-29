@@ -8,7 +8,7 @@ function requireCredentials() {
   const credentials = getCredentials()
   if (!credentials.token || !credentials.server?.uri) {
     throw new PlexError(
-      'Nocturne is not connected to Plex yet. Open Settings and sign in to your Plex account.',
+      'Netflix is not connected to Plex yet. Open Settings and sign in to your Plex account.',
       { status: 503, code: 'NOT_CONFIGURED' },
     )
   }
@@ -60,7 +60,7 @@ async function plexRequest(pathname, { query = {}, timeout = DEFAULT_TIMEOUT, ac
     throw new PlexError(
       isTimeout
         ? 'Plex Media Server took too long to respond. It may be scanning or restarting.'
-        : 'Nocturne could not reach Plex Media Server. Check that Plex is running, then try again.',
+        : 'Netflix could not reach Plex Media Server. Check that Plex is running, then try again.',
       { status: 502, code: 'PLEX_UNREACHABLE', detail: error.message },
     )
   }
@@ -106,13 +106,17 @@ export async function getLibrarySection(sectionKey) {
   return libraries.find((library) => library.key === String(sectionKey)) || null
 }
 
-export async function getSectionItems(sectionKey, { sort, genre, start = 0, size = 24 } = {}) {
+export async function getSectionItems(
+  sectionKey,
+  { sort, genre, start = 0, size = 24, details = false } = {},
+) {
   const query = {
     'X-Plex-Container-Start': Math.max(0, Number(start) || 0),
     'X-Plex-Container-Size': Math.min(200, Math.max(1, Number(size) || 24)),
   }
   if (sort) query.sort = sort
   if (genre) query.genre = genre
+  if (details) query.includeDetails = 1
 
   const data = await plexRequest(`/library/sections/${sectionKey}/all`, { query })
   return data?.MediaContainer || {}
@@ -204,7 +208,7 @@ export async function fetchSubtitleVtt(streamId) {
   }
 
   if (!reachedPlex) {
-    throw new PlexError('Plex did not answer when Nocturne asked for this subtitle track.', {
+    throw new PlexError('Plex did not answer when Netflix asked for this subtitle track.', {
       status: 502,
       code: 'SUBTITLE_UNREACHABLE',
     })
@@ -291,7 +295,7 @@ async function resolveMachineIdentifier() {
       signal: AbortSignal.timeout(5000),
     })
   } catch {
-    throw new PlexError('Nocturne could not ask Plex for its server identifier.', {
+    throw new PlexError('Netflix could not ask Plex for its server identifier.', {
       status: 502,
       code: 'PLEX_UNREACHABLE',
     })
@@ -308,7 +312,7 @@ async function resolveMachineIdentifier() {
   const machineIdentifier = data?.MediaContainer?.machineIdentifier
   if (!machineIdentifier) {
     throw new PlexError(
-      'Nocturne does not know this Plex server’s identifier. Reconnect in Settings.',
+      'Netflix does not know this Plex server’s identifier. Reconnect in Settings.',
       { status: 503, code: 'NO_MACHINE_ID' },
     )
   }

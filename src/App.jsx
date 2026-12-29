@@ -4,10 +4,11 @@ import { Route, Routes } from 'react-router-dom'
 import { api } from './api.js'
 import { NocturneContext } from './app-context.js'
 import { AppShell } from './components/AppShell.jsx'
-import { NocturneMark } from './components/Logo.jsx'
+import { NetflixMark } from './components/Logo.jsx'
 import { useRemote } from './hooks/useRemote.js'
+import { useI18n } from './i18n/index.jsx'
 import { HomePage } from './pages/HomePage.jsx'
-import { LibraryPage } from './pages/LibraryPage.jsx'
+import { LanguagesPage, LibraryPage } from './pages/LibraryPage.jsx'
 import { MyListPage } from './pages/MyListPage.jsx'
 import { NotFoundPage } from './pages/NotFoundPage.jsx'
 import { PlayerProvider } from './player/PlayerProvider.jsx'
@@ -16,41 +17,44 @@ import { SettingsPage } from './pages/SettingsPage.jsx'
 import { SetupPage } from './pages/SetupPage.jsx'
 import { TitlePage } from './pages/TitlePage.jsx'
 
-function Splash({ label = 'Preparing your cinema' }) {
+function Splash() {
+  const { t } = useI18n()
   return (
     <div className="boot-screen" role="status" aria-live="polite">
       <div className="boot-screen__halo" aria-hidden="true">
-        <NocturneMark size={58} />
+        <NetflixMark size={58} />
       </div>
-      <p className="boot-screen__word">NOCTURNE</p>
-      <p className="boot-screen__label">{label}<span className="boot-screen__dots" aria-hidden="true">…</span></p>
+      <p className="boot-screen__word">{t('app.brand_word')}</p>
+      <p className="boot-screen__label">{t('app.preparing')}<span className="boot-screen__dots" aria-hidden="true">…</span></p>
     </div>
   )
 }
 
 function BootError({ error, onRetry }) {
+  const { t } = useI18n()
   return (
     <div className="boot-screen boot-screen--error">
       <div className="boot-screen__halo" aria-hidden="true">
-        <NocturneMark size={50} />
+        <NetflixMark size={50} />
       </div>
-      <p className="eyebrow">Local server offline</p>
-      <h1>Nocturne can’t reach its own engine.</h1>
-      <p>{error?.message || 'The Nocturne API is not running.'}</p>
+      <p className="eyebrow">{t('app.serverOffline')}</p>
+      <h1>{t('app.bootErrorTitle')}</h1>
+      <p>{error?.message || t('app.bootErrorBody')}</p>
       <div className="boot-error__help">
-        <p>Open PowerShell in the Nocturne folder and run:</p>
+        <p>{t('app.bootErrorHelp')}</p>
         <code>npm run dev</code>
-        <p>Then open <strong>http://127.0.0.1:5173</strong>.</p>
+        <p>{t('app.bootErrorOpen', { url: 'http://127.0.0.1:5174' })}</p>
       </div>
       <button type="button" className="button button--primary" onClick={onRetry}>
-        <RefreshCw size={16} />
-        Try again
+        <RefreshCw size={16} aria-hidden="true" />
+        {t('app.tryAgain')}
       </button>
     </div>
   )
 }
 
 export default function App() {
+  const { t } = useI18n()
   const healthRequest = useCallback((signal) => api.health(signal), [])
   const {
     data: health,
@@ -114,7 +118,7 @@ export default function App() {
     return (
       <SetupPage
         onConnected={reloadHealth}
-        reason={health.connectionError || 'Plex rejected the saved sign-in token.'}
+        reason={health.connectionError || t('app.tokenRejected')}
       />
     )
   }
@@ -125,6 +129,11 @@ export default function App() {
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
+            <Route path="shows" element={<LibraryPage mode="show" />} />
+            <Route path="movies" element={<LibraryPage mode="movie" />} />
+            <Route path="new-popular" element={<HomePage variant="new-popular" />} />
+            <Route path="kids" element={<HomePage variant="kids" />} />
+            <Route path="languages" element={<LanguagesPage />} />
             <Route path="library/:key" element={<LibraryPage />} />
             <Route path="search" element={<SearchPage />} />
             <Route path="my-list" element={<MyListPage />} />

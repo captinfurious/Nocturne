@@ -1,7 +1,10 @@
 import { Component } from 'react'
-import { NocturneMark } from './Logo.jsx'
+import { NetflixMark } from './Logo.jsx'
+import { I18nContext } from '../i18n/index.jsx'
 
 export class ErrorBoundary extends Component {
+  static contextType = I18nContext
+
   constructor(props) {
     super(props)
     this.state = { error: null }
@@ -16,15 +19,16 @@ export class ErrorBoundary extends Component {
   }
 
   render() {
+    const t = this.context?.t || ((key) => key)
     if (this.state.error) {
       return (
         <div className="fatal-screen">
-          <NocturneMark size={54} />
-          <p className="eyebrow">Projection interrupted</p>
-          <h1>The picture stopped.</h1>
-          <p>Nocturne hit an unexpected interface error. Reloading usually brings the screen back.</p>
+          <NetflixMark size={54} />
+          <p className="eyebrow">{t('errorBoundary.eyebrow')}</p>
+          <h1>{t('errorBoundary.title')}</h1>
+          <p>{t('errorBoundary.body')}</p>
           <button type="button" className="button button--primary" onClick={() => window.location.reload()}>
-            Reload Nocturne
+            {t('errorBoundary.reload')}
           </button>
         </div>
       )

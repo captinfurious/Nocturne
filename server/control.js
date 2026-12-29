@@ -214,7 +214,7 @@ function controlPage() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Nocturne server</title>
+<title>Netflix server</title>
 <style>
   :root { color-scheme: dark; --bg: #07060b; --panel: #121019; --line: rgba(255,255,255,.12); --violet: #b58cff; --muted: #a9a2b8; }
   * { box-sizing: border-box; }
@@ -258,23 +258,23 @@ function controlPage() {
 <main>
   <div class="brand">
     <span class="mark" aria-hidden="true">✦</span>
-    <div><strong>NOCTURNE</strong><small>Local server</small></div>
+    <div><strong>NETFLIX</strong><small>Local server</small></div>
   </div>
   <section class="card">
     <p class="eyebrow">Behind the curtain</p>
     <h1>Your server,<br>under your control.</h1>
-    <p class="lede">Start, stop, or restart the Nocturne server on this PC. This page is private to this computer and is never reachable from your Wi-Fi.</p>
+    <p class="lede">Start, stop, or restart the Netflix server on this PC. This page is private to this computer and is never reachable from your Wi-Fi.</p>
     <div class="status"><span class="dot" id="dot" aria-hidden="true"></span><span id="statusText">Checking server…</span></div>
     <div class="actions">
       <button class="primary" id="start" type="button">Start server</button>
       <button class="secondary" id="restart" type="button">Restart</button>
       <button class="danger" id="stop" type="button">Stop server</button>
-      <a class="open secondary" id="open" href="${APP_URL}" aria-disabled="true">Open Nocturne</a>
+      <a class="open secondary" id="open" href="${APP_URL}" aria-disabled="true">Open Netflix</a>
     </div>
     <p class="error" id="error" role="alert"></p>
-    <p class="note">Stopping the server does not touch Plex, your library, or your saved Plex sign-in. Use <strong>Start server</strong> here or open Nocturne again from the Start Menu.</p>
+    <p class="note">Stopping the server does not touch Plex, your library, or your saved Plex sign-in. Use <strong>Start server</strong> here or open Netflix again from the Start Menu.</p>
   </section>
-  <footer>Nocturne control · only available on this PC</footer>
+  <footer>Netflix control · only available on this PC</footer>
 </main>
 <script>
   const dot = document.getElementById('dot')
@@ -378,7 +378,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && ['/api/start', '/api/stop', '/api/restart'].includes(requestUrl.pathname)) {
     if (req.headers['x-nocturne-control'] !== '1') {
-      sendJson(res, 403, { error: 'Missing the Nocturne control header.' })
+      sendJson(res, 403, { error: 'Missing the Netflix control header.' })
       return
     }
     const contentType = String(req.headers['content-type'] || '')

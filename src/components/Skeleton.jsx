@@ -1,10 +1,12 @@
 import { LoaderCircle } from 'lucide-react'
+import { useI18n } from '../i18n/index.jsx'
 
-export function InlineSpinner({ label = 'Loading', size = 18 }) {
+export function InlineSpinner({ label = null, size = 18 }) {
+  const { t } = useI18n()
   return (
     <span className="inline-spinner" role="status">
       <LoaderCircle size={size} className="spin" aria-hidden="true" />
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label || t('common.loading')}</span>
     </span>
   )
 }
@@ -20,8 +22,9 @@ function PosterSkeleton() {
 }
 
 export function GridSkeleton({ count = 12 }) {
+  const { t } = useI18n()
   return (
-    <div className="poster-grid" aria-busy="true" aria-label="Loading titles">
+    <div className="poster-grid" aria-busy="true" aria-label={t('skeleton.loadingTitles')}>
       {Array.from({ length: count }, (_, index) => (
         <PosterSkeleton key={index} />
       ))}
@@ -30,8 +33,9 @@ export function GridSkeleton({ count = 12 }) {
 }
 
 export function HomeSkeleton() {
+  const { t } = useI18n()
   return (
-    <div className="home-skeleton" aria-busy="true" aria-label="Loading your cinema">
+    <div className="home-skeleton" aria-busy="true" aria-label={t('skeleton.loadingCinema')}>
       <div className="skeleton-hero">
         <div className="skeleton skeleton--eyebrow" />
         <div className="skeleton skeleton--title" />
@@ -60,8 +64,9 @@ export function HomeSkeleton() {
 }
 
 export function DetailSkeleton() {
+  const { t } = useI18n()
   return (
-    <div className="detail-skeleton" aria-busy="true" aria-label="Loading title">
+    <div className="detail-skeleton" aria-busy="true" aria-label={t('skeleton.loadingTitle')}>
       <div className="detail-skeleton__backdrop skeleton" />
       <div className="detail-skeleton__content">
         <div className="detail-skeleton__poster skeleton" />

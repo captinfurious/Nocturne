@@ -1,43 +1,78 @@
-import { Check, Info, Play, Plus, Star } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { formatRating, formatRuntime, formatYear } from '../lib/format.js'
-import { useMyList } from '../lib/myList.js'
+import { useState } from 'react'
+import { Info, Play } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api.js'
+import { formatRuntime, formatYear } from '../lib/format.js'
 import { usePlayer } from '../player/PlayerProvider.jsx'
+import { useI18n } from '../i18n/index.jsx'
 import { Artwork } from './Artwork.jsx'
+import { NetflixMark } from './Logo.jsx'
+import { InlineSpinner } from './Skeleton.jsx'
 
-function qualityLabel(resolution) {
-  if (!resolution) return 'HD'
+function qualityLabel(resolution, t) {
+  if (!resolution) return null
   const value = String(resolution).toLowerCase()
   if (value === '4k') return '4K'
-  if (value === '1080') return 'HD'
-  if (value === '720') return 'HD'
+  if (value === '1080') return t('media.quality.hd')
+  if (value === '720') return t('media.quality.hd')
   return String(resolution).toUpperCase()
 }
 
 export function Hero({ hero }) {
+  const { t } = useI18n()
   const { openPlayer } = usePlayer()
-  const { has, toggle } = useMyList()
+  const navigate = useNavigate()
+  const [playPending, setPlayPending] = useState(false)
 
   if (!hero) return null
 
   const isMovie = hero.type === 'movie'
-  const rating = formatRating(hero.audienceRating || hero.rating)
   const runtime = formatRuntime(hero.duration)
   const year = formatYear(hero.year)
-  const saved = has(hero.ratingKey)
+  const maturity = hero.contentRating || t('media.rating_unrated')
   const episodeCount = hero.type === 'show' && hero.leafCount
-    ? `${hero.leafCount} ${hero.leafCount === 1 ? 'episode' : 'episodes'}`
+    ? t(hero.leafCount === 1 ? 'hero.episodeCount' : 'hero.episodesCount', { count: hero.leafCount })
     : null
   const metadata = [
     year,
     isMovie ? runtime : episodeCount,
-    rating ? (
-      <span className="hero__rating" key="rating">
-        <Star size={12} fill="currentColor" />
-        {rating}
-      </span>
-    ) : null,
+    <span className="chip hero__maturity" key="maturity">{maturity}</span>,
+    qualityLabel(hero.videoResolution, t),
   ].filter(Boolean)
+
+  const play = async () => {
+    if (playPending) return
+    if (isMovie) {
+      openPlayer(hero)
+      return
+    }
+
+    setPlayPending(true)
+    try {
+      const details = await api.title(hero.ratingKey)
+      if (details?.resumeEpisode) {
+        openPlayer(details.resumeEpisode)
+        return
+      }
+
+      const seasons = [...(details?.seasons || [])]
+        .sort((left, right) => (left.index ?? 999) - (right.index ?? 999))
+      const firstSeason = seasons.find((season) => season.index > 0) || seasons[0]
+      const seasonData = firstSeason ? await api.season(firstSeason.ratingKey) : null
+      const firstEpisode = seasonData?.episodes?.find((episode) => episode.type === 'episode')
+
+      if (firstEpisode) {
+        openPlayer(firstEpisode)
+        return
+      }
+
+      navigate(`/title/${hero.ratingKey}`)
+    } catch {
+      navigate(`/title/${hero.ratingKey}`)
+    } finally {
+      setPlayPending(false)
+    }
+  }
 
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -48,6 +83,8 @@ export function Hero({ hero }) {
           className="hero__image"
           loading="eager"
           fetchPriority="high"
+          width={1920}
+          height={1080}
           fallbackLabel={hero.title}
         />
         <div className="hero__wash" aria-hidden="true" />
@@ -55,8 +92,8 @@ export function Hero({ hero }) {
 
       <div className="hero__content">
         <p className="hero__eyebrow">
-          <span className="hero__eyebrow-tag">Nocturne</span>
-          {hero.eyebrow || (isMovie ? 'Featured film' : 'Featured series')}
+          <NetflixMark size={26} />
+          <span>{t(isMovie ? 'hero.film' : 'hero.series')}</span>
         </p>
 
         <h1 id="hero-title" className="hero__title">{hero.title}</h1>
@@ -70,56 +107,35 @@ export function Hero({ hero }) {
           ))}
         </div>
 
-        {hero.genres?.length ? (
-          <p className="hero__genres">{hero.genres.slice(0, 3).join(' · ')}</p>
-        ) : null}
-
         <p className="hero__summary">
-          {hero.summary || 'A title from your Plex library, ready to play.'}
+          {hero.summary || t('hero.defaultSummary')}
         </p>
 
         <div className="hero__actions">
-          {isMovie ? (
-            <button
-              type="button"
-              className="button button--primary button--large"
-              onClick={() => openPlayer(hero)}
-            >
-              <Play size={20} fill="currentColor" aria-hidden="true" />
-              {hero.progress > 0 ? 'Resume' : 'Play'}
-            </button>
-          ) : (
-            <Link className="button button--primary button--large" to={`/title/${hero.ratingKey}`}>
-              <Play size={20} fill="currentColor" aria-hidden="true" />
-              Explore series
-            </Link>
-          )}
-
-          <Link className="button button--glass button--large" to={`/title/${hero.ratingKey}`}>
-            <Info size={19} aria-hidden="true" />
-            More Info
-          </Link>
-
           <button
             type="button"
-            className={`hero__list-button${saved ? ' is-saved' : ''}`}
-            onClick={() => toggle(hero)}
-            aria-label={saved ? `Remove ${hero.title} from My List` : `Add ${hero.title} to My List`}
-            aria-pressed={saved}
-            title={saved ? 'Remove from My List' : 'Add to My List'}
+            className="button button--primary button--large"
+            onClick={play}
+            disabled={playPending}
+            aria-busy={playPending}
           >
-            {saved ? <Check size={19} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
+            {playPending ? (
+              <InlineSpinner size={24} label={t('common.loading')} />
+            ) : (
+              <Play size={24} fill="currentColor" strokeWidth={2} aria-hidden="true" />
+            )}
+            {isMovie && hero.progress > 0 ? t('common.resume') : t('common.play')}
           </button>
-        </div>
 
-        <p className="hero__playback-note">
-          Plays inside Nocturne. Progress syncs with Plex.
-        </p>
+          <Link className="button button--glass button--large" to={`/title/${hero.ratingKey}`}>
+            <Info size={24} strokeWidth={2} aria-hidden="true" />
+            {t('common.moreInfo')}
+          </Link>
+        </div>
       </div>
 
-      <div className="hero__ratingbox" aria-label="Title rating">
-        <span>{hero.contentRating || 'NR'}</span>
-        <span>{qualityLabel(hero.videoResolution)}</span>
+      <div className="hero__ratingbox" aria-label={t('hero.ratingAria')}>
+        <span>{maturity}</span>
       </div>
     </section>
   )

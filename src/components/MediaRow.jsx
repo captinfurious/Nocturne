@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { MediaCard } from './MediaCard.jsx'
+import { useI18n } from '../i18n/index.jsx'
 
-export function MediaRow({ row, viewAllHref = null, index = 0 }) {
+const ROW_TITLE_KEYS = {
+  'continue-watching': 'home.row.continue_watching',
+  'recently-added': 'home.row.recently_added',
+  'top-10': 'home.row.top_10',
+  'popular-movies': 'home.row.popular_movies',
+  'tv-shows': 'home.row.tv_shows',
+  'top-rated': 'home.row.top_rated',
+}
+
+export function MediaRow({ row, viewAllHref = null }) {
+  const { t } = useI18n()
   const railRef = useRef(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   const titleId = useId()
   const ranked = row.layout === 'ranked'
+  const title = ROW_TITLE_KEYS[row.id] ? t(ROW_TITLE_KEYS[row.id]) : row.title
 
   const updateScrollState = useCallback(() => {
     const rail = railRef.current
@@ -42,38 +54,36 @@ export function MediaRow({ row, viewAllHref = null, index = 0 }) {
     <section
       className={`media-row${ranked ? ' media-row--ranked' : ''}`}
       aria-labelledby={titleId}
-      style={{ '--row-delay': `${Math.min(index * 45, 260)}ms` }}
     >
       <div className="media-row__header">
-        <h2 id={titleId}>{row.title}</h2>
-        <div className="media-row__tools">
-          {viewAllHref ? (
-            <Link to={viewAllHref} className="media-row__view-all">
-              Explore all
-              <ArrowRight size={13} />
-            </Link>
-          ) : null}
-          <div className="media-row__arrows">
-            <button
-              type="button"
-              className="media-row__arrow"
-              onClick={() => scroll(-1)}
-              disabled={!canScrollLeft}
-              aria-label={`Scroll ${row.title} left`}
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <button
-              type="button"
-              className="media-row__arrow"
-              onClick={() => scroll(1)}
-              disabled={!canScrollRight}
-              aria-label={`Scroll ${row.title} right`}
-            >
-              <ChevronRight size={19} />
-            </button>
-          </div>
-        </div>
+        <h2 id={titleId}>{title}</h2>
+        {viewAllHref ? (
+          <Link to={viewAllHref} className="media-row__view-all">
+            {t('common.exploreAll')}
+            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="media-row__arrows">
+        <button
+          type="button"
+          className="media-row__arrow media-row__arrow--left"
+          onClick={() => scroll(-1)}
+          disabled={!canScrollLeft}
+          aria-label={t('row.scrollLeft', { title })}
+        >
+          <ChevronLeft size={36} strokeWidth={2} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="media-row__arrow media-row__arrow--right"
+          onClick={() => scroll(1)}
+          disabled={!canScrollRight}
+          aria-label={t('row.scrollRight', { title })}
+        >
+          <ChevronRight size={36} strokeWidth={2} aria-hidden="true" />
+        </button>
       </div>
 
       <div
@@ -81,13 +91,13 @@ export function MediaRow({ row, viewAllHref = null, index = 0 }) {
         ref={railRef}
         onScroll={updateScrollState}
         tabIndex={0}
-        aria-label={`${row.title} carousel`}
+        aria-label={t('row.carousel', { title })}
       >
         {row.items.map((item, cardIndex) => (
           <MediaCard
             key={`${row.id}-${item.ratingKey}`}
             item={item}
-            layout={ranked ? 'ranked' : row.layout || 'poster'}
+            layout={ranked ? 'ranked' : 'landscape'}
             index={cardIndex}
             rank={ranked ? cardIndex + 1 : null}
           />

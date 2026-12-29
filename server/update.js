@@ -61,7 +61,7 @@ function normalizeUpdateSource(value) {
   }
   if (parsed.username || parsed.password) {
     throw updateError(
-      'Leave usernames and passwords out of the update address. Nocturne never stores credentials in a link.',
+      'Leave usernames and passwords out of the update address. Netflix never stores credentials in a link.',
       'BAD_UPDATE_ADDRESS',
     )
   }
@@ -116,7 +116,7 @@ export function getUpdateInfo() {
     canInstall: installedHere && Boolean(version),
     reason: installedHere
       ? null
-      : 'Updates install into the Nocturne Windows app. Start Nocturne from its shortcut to update from here, or run windows\\Install Nocturne.cmd from a newer project folder.',
+      : 'Updates install into the Netflix Windows app. Start Netflix from its shortcut to update from here, or run windows\\Install Nocturne.cmd from a newer project folder.',
     source: { url: sourceUrl, configured: Boolean(sourceUrl) },
     installDir: installedHere ? installDir : null,
   }
@@ -136,7 +136,7 @@ function collectPackageFiles(entries) {
     .sort((left, right) => left.split('/').length - right.split('/').length)[0]
   if (!manifestName) {
     throw updateError(
-      'That file is not a Nocturne update package: it has no package.json.',
+      'That file is not a Netflix update package: it has no package.json.',
       'BAD_UPDATE_PACKAGE',
     )
   }
@@ -162,7 +162,7 @@ function readPackageManifest(files) {
     throw updateError('That update package has no version number.', 'BAD_UPDATE_PACKAGE')
   }
   if (!['nocturne', 'nocturne-runtime'].includes(String(manifest.name || ''))) {
-    throw updateError('That file is not a Nocturne update package.', 'BAD_UPDATE_PACKAGE')
+    throw updateError('That file is not a Netflix update package.', 'BAD_UPDATE_PACKAGE')
   }
 
   for (const required of REQUIRED_FILES) {
@@ -264,7 +264,7 @@ async function downloadPackage(url) {
     })
   } catch (error) {
     throw updateError(
-      'Nocturne could not reach that update address. Check the link and your connection.',
+      'Netflix could not reach that update address. Check the link and your connection.',
       'UPDATE_DOWNLOAD_FAILED',
       502,
       error?.message || null,
@@ -274,7 +274,7 @@ async function downloadPackage(url) {
   if (!response.ok) {
     throw updateError(
       response.status === 401 || response.status === 403
-        ? 'That update address needs a sign-in Nocturne cannot provide. Host the package where Nocturne can download it.'
+        ? 'That update address needs a sign-in Netflix cannot provide. Host the package where Netflix can download it.'
         : `The update address answered HTTP ${response.status}.`,
       'UPDATE_DOWNLOAD_FAILED',
       502,
@@ -304,7 +304,7 @@ export async function installUpdate({ buffer = null, url = null } = {}) {
     throw updateError(info.reason, 'UPDATE_NOT_SUPPORTED', 409)
   }
   if (installing) {
-    throw updateError('Nocturne is already installing an update.', 'UPDATE_IN_PROGRESS', 409)
+    throw updateError('Netflix is already installing an update.', 'UPDATE_IN_PROGRESS', 409)
   }
 
   installing = true
@@ -336,7 +336,7 @@ export async function installUpdate({ buffer = null, url = null } = {}) {
     // files were damaged, but going backwards is always refused.
     if (compareVersions(manifest.version, info.version) < 0) {
       throw updateError(
-        `That package is Nocturne ${manifest.version}, which is older than the installed ${info.version}.`,
+        `That package is Netflix ${manifest.version}, which is older than the installed ${info.version}.`,
         'UPDATE_OLDER',
         409,
       )
@@ -352,7 +352,7 @@ export async function installUpdate({ buffer = null, url = null } = {}) {
         installFiles(stagingDir, path.resolve(getPaths().root), manifest)
       } catch (error) {
         throw updateError(
-          'Nocturne could not replace its app files with this update. Close Nocturne and run windows\\Install Nocturne.cmd from a newer project folder.',
+          'Netflix could not replace its app files with this update. Close Netflix and run windows\\Install Nocturne.cmd from a newer project folder.',
           'UPDATE_WRITE_FAILED',
           500,
           error?.message || null,

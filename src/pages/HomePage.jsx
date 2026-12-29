@@ -5,14 +5,28 @@ import { api } from '../api.js'
 import { usePageTitle } from '../hooks/usePageTitle.js'
 import { useRemote } from '../hooks/useRemote.js'
 import { useMyList } from '../lib/myList.js'
+import { useI18n } from '../i18n/index.jsx'
 import { Hero } from '../components/Hero.jsx'
-import { HomeCatalog } from '../components/HomeCatalog.jsx'
 import { MediaRow } from '../components/MediaRow.jsx'
 import { HomeSkeleton } from '../components/Skeleton.jsx'
 import { EmptyState, ErrorState } from '../components/StateMessage.jsx'
 
-export function HomePage() {
-  usePageTitle()
+const NEW_POPULAR_ROWS = new Set([
+  'recently-added',
+  'top-10',
+  'popular-movies',
+  'tv-shows',
+  'top-rated',
+])
+
+const KIDS_RATINGS = new Set(['G', 'TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'PG', 'TV-PG'])
+
+export function HomePage({ variant = 'home' }) {
+  const { t } = useI18n()
+  const pageTitle = variant === 'home'
+    ? undefined
+    : t(variant === 'kids' ? 'nav.kids' : 'nav.newPopular')
+  usePageTitle(pageTitle)
   const request = useCallback((signal) => api.home(signal), [])
   const { data, loading, error, reload } = useRemote(request)
   const { items: myList } = useMyList()
@@ -29,18 +43,45 @@ export function HomePage() {
 
   if (!data) return <HomeSkeleton />
 
-  if (!data.rows?.length && !data.hero) {
+  const sourceRows = variant === 'new-popular'
+    ? (data.rows || []).filter((row) => NEW_POPULAR_ROWS.has(row.id))
+    : data.rows || []
+  const rows = variant === 'kids'
+    ? sourceRows
+      .map((row) => ({
+        ...row,
+        items: row.items.filter((item) => KIDS_RATINGS.has(item.contentRating)),
+      }))
+      .filter((row) => row.items.length)
+    : [...sourceRows]
+  const hero = variant === 'kids'
+    ? rows.flatMap((row) => row.items).find((item) => item.images?.hero || item.images?.wide) || null
+    : data.hero
+
+  if (!rows.length && !hero) {
+    if (variant === 'kids') {
+      return (
+        <div className="page page--state">
+          <EmptyState
+            icon={Clapperboard}
+            title={t('home.kidsEmptyTitle')}
+            message={t('home.kidsEmptyMessage')}
+          />
+        </div>
+      )
+    }
+
     return (
       <div className="page page--state">
         <EmptyState
           icon={Clapperboard}
-          eyebrow="Your library is quiet"
-          title="No films or series yet"
-          message="Nocturne only shows what is already inside Plex. Add or scan a Movies or TV Shows library in Plex, then refresh this page."
+          eyebrow={t('home.emptyEyebrow')}
+          title={t('home.emptyTitle')}
+          message={t('home.emptyMessage')}
           action={
             <Link className="button button--secondary" to="/settings">
-              <Settings2 size={16} />
-              Open settings
+              <Settings2 size={16} aria-hidden="true" />
+              {t('state.openSettings')}
             </Link>
           }
         />
@@ -50,13 +91,12 @@ export function HomePage() {
 
   const movieLibrary = data.libraries?.find((library) => library.type === 'movie')
   const showLibrary = data.libraries?.find((library) => library.type === 'show')
-  const rows = [...data.rows]
 
-  if (myList.length) {
+  if (variant === 'home' && myList.length) {
     const continueIndex = rows.findIndex((row) => row.id === 'continue-watching')
     rows.splice(continueIndex >= 0 ? continueIndex + 1 : 0, 0, {
       id: 'my-list',
-      title: 'My List',
+      title: t('home.myList'),
       layout: 'landscape',
       items: myList.slice(0, 20),
     })
@@ -64,24 +104,23 @@ export function HomePage() {
 
   return (
     <div className="page page--home">
-      {data.hero ? (
-        <Hero hero={data.hero} />
+      {hero ? (
+        <Hero hero={hero} />
       ) : (
         <header className="page-header page-header--home-fallback">
-          <p className="eyebrow">Your private cinema</p>
-          <h1>Welcome to Nocturne</h1>
-          <p>Everything below comes directly from your Plex library.</p>
+          <h1>{variant === 'home' ? t('home.welcome') : pageTitle}</h1>
+          {variant === 'home' ? <p>{t('home.welcomeBody')}</p> : null}
         </header>
       )}
 
       <div className="home-rows">
         {rows.map((row, index) => {
           let viewAllHref = null
-          if (row.id === 'popular-movies' || row.id === 'top-rated') {
-            viewAllHref = movieLibrary ? `/library/${movieLibrary.key}` : null
+          if (variant !== 'kids' && (row.id === 'popular-movies' || row.id === 'top-rated')) {
+            viewAllHref = movieLibrary ? '/movies' : null
           }
-          if (row.id === 'tv-shows') {
-            viewAllHref = showLibrary ? `/library/${showLibrary.key}` : null
+          if (variant !== 'kids' && row.id === 'tv-shows') {
+            viewAllHref = showLibrary ? '/shows' : null
           }
           if (row.id === 'my-list') {
             viewAllHref = '/my-list'
@@ -96,23 +135,6 @@ export function HomePage() {
           )
         })}
       </div>
-
-      <HomeCatalog type="movie" libraries={data.libraries || []} />
-      <HomeCatalog type="show" libraries={data.libraries || []} />
-
-      <footer className="home-footer">
-        <div>
-          <span className="home-footer__mark" aria-hidden="true">✦</span>
-          <p>
-            <strong>NOCTURNE</strong> · Your private screening room. Plex keeps the media;
-            Nocturne just makes it feel like the movies.
-          </p>
-        </div>
-        <Link to="/settings" className="home-footer__link">
-          {data.server?.name || 'Plex Media Server'}
-          <Settings2 size={14} />
-        </Link>
-      </footer>
     </div>
   )
 }

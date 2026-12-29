@@ -9,10 +9,11 @@ export class NocturneError extends Error {
   }
 }
 
-async function request(path, { signal, method = 'GET', body, raw } = {}) {
+async function request(path, { signal, method = 'GET', body, raw, params } = {}) {
   let response
+  const url = params ? `${path}${query(params)}` : path
   try {
-    response = await fetch(path, {
+    response = await fetch(url, {
       method,
       signal,
       headers: raw
@@ -23,7 +24,7 @@ async function request(path, { signal, method = 'GET', body, raw } = {}) {
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new NocturneError(
-      'Nocturne could not reach its local server. Make sure the Nocturne server is running.',
+      'Netflix could not reach its local server. Make sure the Netflix server is running.',
       { code: 'NOCTURNE_SERVER_UNREACHABLE', detail: error.message },
     )
   }
@@ -40,7 +41,7 @@ async function request(path, { signal, method = 'GET', body, raw } = {}) {
 
   if (!response.ok) {
     const error = payload?.error || {}
-    throw new NocturneError(error.message || `Nocturne request failed (HTTP ${response.status}).`, {
+    throw new NocturneError(error.message || `Netflix request failed (HTTP ${response.status}).`, {
       code: error.code || 'NOCTURNE_REQUEST_FAILED',
       detail: error.detail || null,
       attempts: error.attempts || null,
@@ -79,6 +80,14 @@ export const api = {
     })
   },
 
+  heroImage(id, signal) {
+    return request('/api/hero-image', {
+      method: 'GET',
+      signal,
+      params: { id },
+    })
+  },
+
   updateInfo(signal) {
     return request('/api/update', { signal })
   },
@@ -114,12 +123,16 @@ export const api = {
     return request(`/api/home${refresh ? '?refresh=1' : ''}`, { signal })
   },
 
-  homeAll(type, { start = 0, size = 60 } = {}, signal) {
-    return request(`/api/home/all${query({ type, start, size })}`, { signal })
+  homeAll(type, { sort = 'recent', start = 0, size = 60 } = {}, signal) {
+    return request(`/api/home/all${query({ type, sort, start, size })}`, { signal })
   },
 
   library(key, { sort = 'recent', start = 0, size = 60 } = {}, signal) {
     return request(`/api/library/${encodeURIComponent(key)}${query({ sort, start, size })}`, { signal })
+  },
+
+  languages({ language = '', start = 0, size = 60 } = {}, signal) {
+    return request('/api/languages', { signal, params: { language, start, size } })
   },
 
   search(text, signal) {

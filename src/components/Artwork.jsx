@@ -7,6 +7,8 @@ export function Artwork({
   loading = 'lazy',
   fetchPriority,
   fallbackLabel = '',
+  width,
+  height,
 }) {
   const [failed, setFailed] = useState(false)
 
@@ -17,7 +19,13 @@ export function Artwork({
   if (!src || failed) {
     return (
       <div className={`${className} artwork-fallback`.trim()} aria-hidden="true">
-        <span className="artwork-fallback__star">✦</span>
+        <img
+          className="artwork-fallback__logo"
+          src="/netflix/n-icon.svg"
+          width="40"
+          height="73"
+          alt=""
+        />
         {fallbackLabel ? <span className="artwork-fallback__label">{fallbackLabel}</span> : null}
       </div>
     )
@@ -28,6 +36,8 @@ export function Artwork({
       className={className}
       src={src}
       alt={alt}
+      width={width}
+      height={height}
       loading={loading}
       decoding="async"
       fetchPriority={fetchPriority}

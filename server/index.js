@@ -18,6 +18,7 @@ import {
 import {
   buildAllTitlesPage,
   buildHome,
+  buildLanguagesPage,
   buildLibraryPage,
   buildSearch,
   buildSeasonEpisodes,
@@ -112,15 +113,17 @@ const allowedOrigins = new Set([
   `http://localhost:${PORT}`,
   'http://127.0.0.1:5173',
   'http://localhost:5173',
+  'http://127.0.0.1:5174',
+  'http://localhost:5174',
 ])
 
 const lanBlockedPage = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nocturne is not shared</title></head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#07060b;color:#f4f1ff;font:16px/1.5 system-ui,sans-serif">
-<main style="max-width:32rem;padding:2rem"><p style="color:#b9a8e8;font-size:.75rem;letter-spacing:.18em;text-transform:uppercase">Nocturne</p>
+<title>Netflix is not shared</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#141414;color:#ffffff;font:16px/1.5 system-ui,sans-serif">
+<main style="max-width:32rem;padding:2rem"><p style="color:#f24e56;font-size:.75rem;letter-spacing:.18em;text-transform:uppercase">Netflix</p>
 <h1 style="letter-spacing:-.04em">This device is not allowed in yet.</h1>
-<p style="color:#b9b3c8">LAN access is turned off. Open Nocturne on the PC running the server, go to Settings, and enable <strong>Watch from another screen</strong>.</p>
+<p style="color:#b3b3b3">LAN access is turned off. Open Netflix on the PC running the server, go to Settings, and enable <strong>Watch from another screen</strong>.</p>
 </main></body></html>`
 
 app.use((req, res, next) => {
@@ -146,8 +149,8 @@ app.use((req, res, next) => {
   const lanEnabled = isLanEnabled()
   if (!isPrivateAddress(address) || !lanEnabled) {
     const message = !isPrivateAddress(address)
-      ? 'Nocturne only accepts connections from your local network.'
-      : 'LAN access is off. Enable it in Nocturne Settings on the PC running the server.'
+      ? 'Netflix only accepts connections from your local network.'
+      : 'LAN access is off. Enable it in Netflix Settings on the PC running the server.'
 
     if (req.path.startsWith('/api/')) {
       res.status(403).json({ error: { message, code: 'LAN_ACCESS_BLOCKED' } })
@@ -184,7 +187,7 @@ app.use('/api', (req, res, next) => {
   if (localOnlyWrites.has(requestPath) && !isLocalMachineAddress(clientAddress(req))) {
     res.status(403).json({
       error: {
-        message: 'Change the Plex connection and network settings on the PC that runs Nocturne.',
+        message: 'Change the Plex connection and network settings on the PC that runs Netflix.',
         code: 'SETTINGS_LOCAL_ONLY',
       },
     })
@@ -201,7 +204,7 @@ app.use('/api', (req, res, next) => {
     if (!allowedOrigins.has(origin) && !lanOrigin) {
       res.status(403).json({
         error: {
-          message: 'Nocturne rejected a cross-origin request.',
+          message: 'Netflix rejected a cross-origin request.',
           code: 'CROSS_ORIGIN_BLOCKED',
         },
       })
@@ -212,7 +215,7 @@ app.use('/api', (req, res, next) => {
   if (req.get('Sec-Fetch-Site') === 'cross-site') {
     res.status(403).json({
       error: {
-        message: 'Nocturne rejected a cross-site request.',
+        message: 'Netflix rejected a cross-site request.',
         code: 'CROSS_SITE_BLOCKED',
       },
     })
@@ -233,7 +236,7 @@ function controlInfo() {
 function requireControlAvailable() {
   if (!CONTROL_MANAGED) {
     throw new PlexError(
-      'Server controls are available in the installed Nocturne app. Start Nocturne from its desktop shortcut.',
+      'Server controls are available in the installed Netflix app. Start Netflix from its desktop shortcut.',
       { status: 409, code: 'SERVER_CONTROLS_UNAVAILABLE' },
     )
   }
@@ -242,7 +245,7 @@ function requireControlAvailable() {
 async function requestControl(action) {
   if (!CONTROL_MANAGED) {
     throw new PlexError(
-      'Server controls are available in the installed Nocturne app. Start Nocturne from its desktop shortcut.',
+      'Server controls are available in the installed Netflix app. Start Netflix from its desktop shortcut.',
       { status: 409, code: 'SERVER_CONTROLS_UNAVAILABLE' },
     )
   }
@@ -260,7 +263,7 @@ async function requestControl(action) {
     })
   } catch (error) {
     throw new PlexError(
-      'Nocturne could not reach its local server control page.',
+      'Netflix could not reach its local server control page.',
       { status: 502, code: 'CONTROL_UNREACHABLE', detail: error.message },
     )
   }
@@ -286,7 +289,7 @@ async function requestControl(action) {
 function requireLocalClient(req) {
   if (!isLocalMachineAddress(clientAddress(req))) {
     throw new PlexError(
-      'Start, stop, and restart the server on the PC that runs Nocturne.',
+      'Start, stop, and restart the server on the PC that runs Netflix.',
       { status: 403, code: 'SERVER_CONTROL_LOCAL_ONLY' },
     )
   }
@@ -296,7 +299,7 @@ function requireConfigured() {
   const status = getPublicStatus()
   if (!status.configured) {
     throw new PlexError(
-      'Nocturne is not connected to Plex yet. Sign in on the setup screen first.',
+      'Netflix is not connected to Plex yet. Sign in on the setup screen first.',
       { status: 503, code: 'NOT_CONFIGURED' },
     )
   }
@@ -350,7 +353,7 @@ app.get('/api/health', async (req, res) => {
         connectionError = 'Plex Media Server did not answer. Check that it is running.'
       }
     } catch {
-      connectionError = 'Nocturne could not verify the Plex connection. Try again in a moment.'
+      connectionError = 'Netflix could not verify the Plex connection. Try again in a moment.'
     }
   }
 
@@ -374,7 +377,7 @@ app.get('/api/health', async (req, res) => {
 app.post('/api/network/lan', (req, res) => {
   if (!isLocalMachineAddress(clientAddress(req))) {
     throw new PlexError(
-      'Change network access on the PC that runs Nocturne, using its local address.',
+      'Change network access on the PC that runs Netflix, using its local address.',
       { status: 403, code: 'LAN_SETTING_LOCAL_ONLY' },
     )
   }
@@ -511,6 +514,19 @@ app.get('/api/home/all', async (req, res) => {
   res.json(page)
 })
 
+app.get('/api/languages', async (req, res) => {
+  requireConfigured()
+  const language = String(req.query.language || '').trim().slice(0, 80)
+  const start = Math.max(0, Number.parseInt(req.query.start, 10) || 0)
+  const size = Math.min(120, Math.max(1, Number.parseInt(req.query.size, 10) || 60))
+  const credentials = getCredentials()
+  const cacheKey = `languages:${credentials.server.uri}:${language}:${start}:${size}`
+
+  const page = await cached(cacheKey, 30_000, () =>
+    buildLanguagesPage({ language, start, size }))
+  res.json(page)
+})
+
 app.get('/api/library/:key', async (req, res) => {
   requireConfigured()
   const key = sectionKey(req.params.key)
@@ -525,7 +541,7 @@ app.get('/api/library/:key', async (req, res) => {
   const page = await cached(cacheKey, 30_000, () =>
     buildLibraryPage(key, { sort, start, size }))
   if (!page) {
-    throw new PlexError('That library is not available in Nocturne.', {
+    throw new PlexError('That library is not available in Netflix.', {
       status: 404,
       code: 'LIBRARY_NOT_FOUND',
     })
@@ -661,7 +677,7 @@ app.post('/api/auth/rediscover', async (req, res) => {
   const credentials = getCredentials()
   if (credentials.source !== 'config') {
     throw new PlexError(
-      'This connection comes from .env, so Nocturne cannot rediscover it automatically. Update PLEX_URL in .env.',
+      'This connection comes from .env, so Netflix cannot rediscover it automatically. Update PLEX_URL in .env.',
       { status: 400, code: 'ENV_CONNECTION' },
     )
   }
@@ -751,7 +767,7 @@ app.get('/api/play/:key', async (req, res) => {
 })
 
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: { message: 'That Nocturne API route does not exist.' } })
+  res.status(404).json({ error: { message: 'That Netflix API route does not exist.' } })
 })
 
 const indexFile = path.join(distDir, 'index.html')
@@ -795,7 +811,7 @@ if (fs.existsSync(indexFile)) {
 } else {
   app.get('/', (req, res) => {
     res.type('text/plain').send(
-      'Nocturne API is running.\n\nStart the dev UI with: npm run dev\nThen open http://127.0.0.1:5173',
+      'Netflix API is running.\n\nStart the dev UI with: npm run dev\nThen open http://127.0.0.1:5173',
     )
   })
 }
@@ -810,7 +826,7 @@ app.use((error, req, res, next) => {
 
   res.status(status).json({
     error: {
-      message: error.message || 'Something went wrong inside Nocturne.',
+      message: error.message || 'Something went wrong inside Netflix.',
       code: error.code || 'INTERNAL_ERROR',
       detail: error.detail || null,
       attempts: error.attempts || null,

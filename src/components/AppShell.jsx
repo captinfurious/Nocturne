@@ -2,7 +2,23 @@ import { useEffect } from 'react'
 import { Film, House, ListPlus, RefreshCw, Search, Tv, WifiOff } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useNocturne } from '../app-context.js'
+import { useI18n } from '../i18n/index.jsx'
 import { TopNav } from './TopNav.jsx'
+
+const FOOTER_LINKS = [
+  ['audioDescription', 'https://help.netflix.com/en/node/25079'],
+  ['helpCenter', 'https://help.netflix.com/'],
+  ['giftCards', 'https://www.netflix.com/gift-cards'],
+  ['mediaCenter', 'https://media.netflix.com/'],
+  ['investorRelations', 'https://ir.netflix.net/'],
+  ['jobs', 'https://jobs.netflix.com/'],
+  ['terms', 'https://help.netflix.com/legal/termsofuse'],
+  ['privacy', 'https://help.netflix.com/legal/privacy'],
+  ['legalNotices', 'https://help.netflix.com/legal/notices'],
+  ['cookies', 'https://help.netflix.com/legal/privacy#cookies'],
+  ['corporate', 'https://help.netflix.com/legal/corpinfo'],
+  ['contact', 'https://help.netflix.com/en/contactus'],
+]
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -17,13 +33,12 @@ function mobileNavClass({ isActive }) {
 }
 
 export function AppShell() {
-  const { health, libraries, reloadHealth } = useNocturne()
-  const movies = libraries.find((library) => library.type === 'movie')
-  const shows = libraries.find((library) => library.type === 'show')
+  const { t } = useI18n()
+  const { health, reloadHealth } = useNocturne()
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">Skip to content</a>
+      <a className="skip-link" href="#main-content">{t('nav.skipToContent')}</a>
       <ScrollToTop />
       <TopNav />
 
@@ -31,44 +46,50 @@ export function AppShell() {
         <Outlet />
       </main>
 
+      <footer className="site-footer">
+        <div className="site-footer__links">
+          {FOOTER_LINKS.map(([key, href]) => (
+            <a key={key} href={href} target="_blank" rel="noreferrer">
+              {t(`footer.${key}`)}
+            </a>
+          ))}
+        </div>
+      </footer>
+
       {health?.configured && health.reachable === false ? (
         <div className="connection-banner" role="status">
-          <WifiOff size={17} aria-hidden="true" />
+          <WifiOff size={17} strokeWidth={2} aria-hidden="true" />
           <div>
-            <strong>Plex is offline</strong>
-            <span>{health.connectionError || 'Nocturne will reconnect when your server is available.'}</span>
+            <strong>{t('shell.plexOfflineTitle')}</strong>
+            <span>{health.connectionError || t('shell.plexOfflineBody')}</span>
           </div>
           <button type="button" className="button button--small button--secondary" onClick={reloadHealth}>
-            <RefreshCw size={14} />
-            Retry
+            <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
+            {t('shell.retry')}
           </button>
         </div>
       ) : null}
 
-      <nav className="mobile-nav" aria-label="Mobile navigation">
+      <nav className="mobile-nav" aria-label={t('nav.mobileNav')}>
         <NavLink to="/" end className={mobileNavClass}>
-          <House size={20} />
-          <span>Home</span>
+          <House size={20} strokeWidth={2} aria-hidden="true" />
+          <span>{t('nav.home')}</span>
         </NavLink>
-        {shows ? (
-          <NavLink to={`/library/${shows.key}`} className={mobileNavClass}>
-            <Tv size={20} />
-            <span>TV</span>
-          </NavLink>
-        ) : null}
-        {movies ? (
-          <NavLink to={`/library/${movies.key}`} className={mobileNavClass}>
-            <Film size={20} />
-            <span>Movies</span>
-          </NavLink>
-        ) : null}
+        <NavLink to="/shows" className={mobileNavClass}>
+          <Tv size={20} strokeWidth={2} aria-hidden="true" />
+          <span>{t('nav.tvShows')}</span>
+        </NavLink>
+        <NavLink to="/movies" className={mobileNavClass}>
+          <Film size={20} strokeWidth={2} aria-hidden="true" />
+          <span>{t('nav.movies')}</span>
+        </NavLink>
         <NavLink to="/my-list" className={mobileNavClass}>
-          <ListPlus size={20} />
-          <span>My List</span>
+          <ListPlus size={20} strokeWidth={2} aria-hidden="true" />
+          <span>{t('nav.myList')}</span>
         </NavLink>
         <NavLink to="/search" className={mobileNavClass}>
-          <Search size={20} />
-          <span>Search</span>
+          <Search size={20} strokeWidth={2} aria-hidden="true" />
+          <span>{t('nav.search')}</span>
         </NavLink>
       </nav>
     </div>
