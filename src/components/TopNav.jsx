@@ -4,10 +4,16 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
 import { useNocturne } from '../app-context.js'
 import { useI18n } from '../i18n/index.jsx'
+import {
+  DEFAULT_AVATARS as AVATARS,
+  avatarSrc,
+  clearSelectedProfile,
+  profileDisplayName,
+  updateProfile,
+  useProfileState,
+} from '../lib/profiles.js'
 import { NetflixBrand } from './Logo.jsx'
 
-const AVATAR_STORAGE_KEY = 'netflix:avatar:v1'
-const AVATARS = ['avatar-1.png', 'avatar-2.png', 'avatar-3.png', 'avatar-4.png']
 const NAV_LINKS = [
   ['nav.home', '/'],
   ['nav.tvShows', '/shows'],
@@ -16,16 +22,6 @@ const NAV_LINKS = [
   ['nav.myList', '/my-list'],
   ['nav.browseLanguages', '/languages'],
 ]
-
-function storedAvatar() {
-  if (typeof window === 'undefined') return AVATARS[0]
-  try {
-    const value = window.localStorage.getItem(AVATAR_STORAGE_KEY)
-    return AVATARS.includes(value) ? value : AVATARS[0]
-  } catch {
-    return AVATARS[0]
-  }
-}
 
 function handleMenuKeyDown(event) {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
@@ -43,9 +39,13 @@ function handleMenuKeyDown(event) {
   items[next].focus()
 }
 
-export function TopNav() {
+export function TopNav({ onSwitchProfile }) {
   const { t } = useI18n()
   const { reloadHealth } = useNocturne()
+  const { profiles, activeId } = useProfileState()
+  const activeIndex = Math.max(0, profiles.findIndex((profile) => profile.id === activeId))
+  const activeProfile = profiles[activeIndex] || profiles[0]
+  const avatar = activeProfile?.avatar || AVATARS[0]
   const navigate = useNavigate()
   const location = useLocation()
   const searchRef = useRef(null)
@@ -64,7 +64,6 @@ export function TopNav() {
   const [openMenu, setOpenMenu] = useState(null)
   const [browseOpen, setBrowseOpen] = useState(false)
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false)
-  const [avatar, setAvatar] = useState(storedAvatar)
   const [signingOut, setSigningOut] = useState(false)
   const [signOutError, setSignOutError] = useState(false)
 
@@ -218,12 +217,14 @@ export function TopNav() {
 
   const selectAvatar = (filename) => {
     if (!AVATARS.includes(filename)) return
-    setAvatar(filename)
-    try {
-      window.localStorage.setItem(AVATAR_STORAGE_KEY, filename)
-    } catch {
-      // The selected avatar remains active for this session.
-    }
+    updateProfile(activeId, { avatar: filename })
+  }
+
+  const switchProfile = () => {
+    clearSelectedProfile()
+    setOpenMenu(null)
+    setAvatarPickerOpen(false)
+    onSwitchProfile?.()
   }
 
   const signOut = async () => {
@@ -389,7 +390,7 @@ export function TopNav() {
           >
             <img
               className="profile-button__avatar"
-              src={`/netflix/avatars/${avatar}`}
+              src={avatarSrc(avatar)}
               width="32"
               height="32"
               alt=""
@@ -406,6 +407,10 @@ export function TopNav() {
               aria-label={t('nav.account')}
               onKeyDown={handleMenuKeyDown}
             >
+              <div className="profile-menu__identity">
+                <img src={avatarSrc(avatar)} width="32" height="32" alt="" />
+                <span>{profileDisplayName(activeProfile, activeIndex, t)}</span>
+              </div>
               <button
                 type="button"
                 className="profile-menu__item"
@@ -415,6 +420,15 @@ export function TopNav() {
                 onClick={() => setAvatarPickerOpen(!avatarPickerOpen)}
               >
                 {t('nav.manageProfiles')}
+              </button>
+
+              <button
+                type="button"
+                className="profile-menu__item"
+                role="menuitem"
+                onClick={switchProfile}
+              >
+                {t('profiles.switchProfile')}
               </button>
 
               {avatarPickerOpen ? (

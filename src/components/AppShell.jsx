@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Film, House, ListPlus, RefreshCw, Search, Tv, WifiOff } from 'lucide-react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useNocturne } from '../app-context.js'
 import { useI18n } from '../i18n/index.jsx'
+import { hasSelectedProfile } from '../lib/profiles.js'
+import { AccountPicker } from './AccountPicker.jsx'
 import { TopNav } from './TopNav.jsx'
 
 const FOOTER_LINKS = [
@@ -35,12 +37,17 @@ function mobileNavClass({ isActive }) {
 export function AppShell() {
   const { t } = useI18n()
   const { health, reloadHealth } = useNocturne()
+  const [profileChosen, setProfileChosen] = useState(hasSelectedProfile)
+
+  if (!profileChosen) {
+    return <AccountPicker onSelected={() => setProfileChosen(true)} />
+  }
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">{t('nav.skipToContent')}</a>
       <ScrollToTop />
-      <TopNav />
+      <TopNav onSwitchProfile={() => setProfileChosen(false)} />
 
       <main id="main-content" className="main">
         <Outlet />

@@ -749,5 +749,21 @@
     "corporate": "Företagsinformation",
     "contact": "Kontakta oss",
     "helpCenter": "Hjälpcenter"
+  },
+  "profiles": {
+    "title": "Who's watching?",
+    "hint": "Choose a profile to start watching.",
+    "defaultName": "Profile {number}",
+    "edit": "Edit profiles",
+    "done": "Done",
+    "switchProfile": "Switch profile",
+    "nameLabel": "Profile name",
+    "nameRequired": "Enter a profile name.",
+    "avatarLabel": "Profile picture",
+    "avatarOption": "Profile picture {number}",
+    "upload": "Upload picture",
+    "resetAvatar": "Use default picture",
+    "uploadError": "That image could not be read. Choose a PNG, JPEG, or WebP file.",
+    "quotaError": "Storage is full. Remove a custom picture and try again."
   }
 }
