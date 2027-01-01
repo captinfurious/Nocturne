@@ -10,3 +10,5 @@ release/*
 !release/*.zip
 *.log
 .DS_Store
+.opencode/
+/nocturne/
